@@ -21,7 +21,10 @@ public class C {
         // v8 = PriDroid NG-GL4ES framebuffer lifecycle fix (force refresh on existing installs).
         // v9 = NG-GL4ES runtime diagnostics/cache paths moved from ZomDroid to PriDroid.
         // v10 = NG draw/state flight recorder for diagnosing long-session all-black frames.
-        public static final int BUNDLE_VERSION = 11;
+        // v11 = FMOD and the unused lwjgl/jassimp/sqlitejdbc/jemalloc dropped.
+        // v12 = NG-GL4ES merged with Zomdroid RC54: shader conversion memo, direct EBO
+        //       draws, glPopAttrib restores the active texture unit.
+        public static final int BUNDLE_VERSION = 12;
         // x86_64 game libs (libgcc_s.so.1, libjniwrapper.so, etc.)
         public static final String LIBS_LINUX_X86_64 = ROOT + "/linux-x86_64";
         // Android ARM64 renderer libs — all in one flat directory
