@@ -83,7 +83,11 @@ In the cloud: %2$s
     <string name="compat_mode_dialog_msg">This is a fallback for devices that cannot pass the normal loading screen. It is slower; leave it off when Prison Architect already starts normally.</string>
     <string name="haptic_label">Vibrate on button press</string>
     <string name="audio_label">Game sound</string>
-    <string name="show_fps_label">Show render FPS (top-left)</string>
+    <string name="hud_label">In-game display</string>
+    <string name="hud_hint">Full info shows a bar at the top: GPU and CPU load, memory, power draw, temperature and an FPS graph. Handy to see what slows the game down.</string>
+    <string name="hud_off">Off</string>
+    <string name="hud_fps">Only FPS (top-left)</string>
+    <string name="hud_full">Full info</string>
     <string name="fps_cap_label">Frame rate limit</string>
     <string name="fps_cap_hint">Limits game rendering so it does not waste CPU and battery submitting more frames than the display can show. 60 is recommended; use 120 on high-refresh flagships.</string>
     <string name="texq_label">Texture memory</string>
@@ -298,7 +302,6 @@ In the cloud: %2$s
     <string name="new_instance_with_dlc">%1$s + %2$d DLC</string>
     <string name="gog_item_game">GAME · %1$s</string>
     <string name="nav_wiki">Wiki</string>
-</resources>
 
     <!-- Import / export screen (DataTransferFragment) -->
     <string name="nav_data_transfer">Import / export</string>
@@ -340,3 +343,4 @@ In the cloud: %2$s
     <string name="bug_report_save_failed">Could not save the report: %1$s</string>
     <string name="bug_report_no_mail_use_file">No email app found on this device. Save the report to a file and send it from another device.</string>
     <string name="bug_report_preparing">Preparing bug report…</string>
+</resources>

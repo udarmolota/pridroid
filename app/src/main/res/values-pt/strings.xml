@@ -77,7 +77,11 @@ Na nuvem: %2$s
     <string name="compat_mode_dialog_msg">Este é um modo alternativo para aparelhos que não passam do carregamento normal. É mais lento; deixe desligado se Prison Architect já inicia normalmente.</string>
     <string name="haptic_label">Vibrar ao tocar um botão</string>
     <string name="audio_label">Som do jogo</string>
-    <string name="show_fps_label">Mostrar contador de FPS (canto superior esquerdo)</string>
+    <string name="hud_label">Exibição no jogo</string>
+    <string name="hud_hint">O Painel de info mostra uma barra no topo: uso da GPU e da CPU, memória, consumo de energia, temperatura e um gráfico de FPS. Ajuda a ver o que deixa o jogo lento.</string>
+    <string name="hud_off">Desligado</string>
+    <string name="hud_fps">Apenas FPS (canto superior esquerdo)</string>
+    <string name="hud_full">Painel de info</string>
     <string name="fps_cap_label">Limite de FPS</string>
     <string name="fps_cap_hint">Limitar os FPS suaviza os solavancos e libera CPU para o jogo, o que pode aumentar a velocidade de simulação (TPS) em aparelhos mais fracos. Tente 60 ou 30 se o contador oscilar muito.</string>
     <string name="texq_label">Compressão de texturas</string>
@@ -274,7 +278,6 @@ Na nuvem: %2$s
     <string name="new_instance_with_dlc">%1$s + %2$d DLC</string>
     <string name="gog_item_game">JOGO · %1$s</string>
     <string name="nav_wiki">Wiki</string>
-</resources>
 
     <!-- Import / export screen (DataTransferFragment) -->
     <string name="nav_data_transfer">Importar / exportar</string>
@@ -316,3 +319,4 @@ Na nuvem: %2$s
     <string name="bug_report_save_failed">Não foi possível salvar o relato: %1$s</string>
     <string name="bug_report_no_mail_use_file">Nenhum app de e-mail neste aparelho. Salve o relato em um arquivo e envie de outro aparelho.</string>
     <string name="bug_report_preparing">Preparando o relato…</string>
+</resources>

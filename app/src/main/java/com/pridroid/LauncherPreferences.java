@@ -254,14 +254,19 @@ public class LauncherPreferences {
         prefs.edit().putString("last_instance", name).apply();
     }
 
-    // --- FPS overlay (top-left "FPS: XX") — global. On by default in test builds. ---
+    // --- In-game display — global. Off, the classic top-left "FPS: XX", or the full performance
+    // bar (GPU/CPU/RAM/power/temperature/FPS graph) ported from Zomdroid. ---
 
-    public boolean isShowFps() {
-        return prefs.getBoolean("show_fps", BuildConfig.DEBUG);
+    public static final int HUD_OFF = 0, HUD_FPS = 1, HUD_FULL = 2;
+
+    public int getHudMode() {
+        if (prefs.contains("hud_mode")) return prefs.getInt("hud_mode", HUD_OFF);
+        // Before the three-way choice this was the "show_fps" switch (on by default in test builds).
+        return prefs.getBoolean("show_fps", BuildConfig.DEBUG) ? HUD_FPS : HUD_OFF;
     }
 
-    public void setShowFps(boolean v) {
-        prefs.edit().putBoolean("show_fps", v).apply();
+    public void setHudMode(int mode) {
+        prefs.edit().putInt("hud_mode", mode).apply();
     }
 
     // --- Debug ---

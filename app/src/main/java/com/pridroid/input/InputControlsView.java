@@ -61,6 +61,7 @@ public class InputControlsView extends View {
     private final Paint fpsOutline = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean fpsEnabled = false;
     private int fpsValue = -1;
+    private com.pridroid.PerfBar perfBar;   // full performance bar, or null
     private static final Gson GSON = new Gson();
 
     public interface EditorListener {
@@ -169,6 +170,12 @@ public class InputControlsView extends View {
 
     public void setFpsValue(int fps) {
         fpsValue = fps;
+        postInvalidateOnAnimation();
+    }
+
+    /** The full performance bar, painted the same way as the FPS counter; null hides it. */
+    public void setPerfBar(com.pridroid.PerfBar bar) {
+        perfBar = bar;
         postInvalidateOnAnimation();
     }
 
@@ -290,6 +297,7 @@ public class InputControlsView extends View {
         }
         if (!editMode && curX >= 0) drawCursor(c);
         if (!editMode && fpsEnabled) drawFps(c);
+        if (!editMode && perfBar != null) perfBar.draw(c, getWidth());
     }
 
     private void drawFps(Canvas c) {

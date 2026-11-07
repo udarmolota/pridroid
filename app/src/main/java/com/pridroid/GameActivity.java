@@ -263,6 +263,12 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
     private com.pridroid.input.InputControlsView controls;
     private boolean fpsEnabled;                       // painted by InputControlsView; never affects layout
     private long fpsLastCount = 0, fpsLastTimeMs = 0;  // for computing the per-second delta
+    // Full performance bar (LauncherPreferences.HUD_FULL): also painted by InputControlsView. Its
+    // numbers read /proc, sysfs and the battery, so they are sampled off the UI thread.
+    private PerfBar perfBar;
+    private PerfSampler perfSampler;
+    private android.os.HandlerThread perfThread;
+    private android.os.Handler perfHandler;
     private com.pridroid.input.GamepadHandler gamepad;   // physical controller -> MNK injection
     private com.pridroid.input.MouseKeyboardHandler mouseKb;  // physical mouse + keyboard -> SDL injection
     private String instanceName;   // the launched instance (null for the smoke test)
@@ -476,9 +482,23 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
 
         // Paint FPS into the controls canvas. A separate TextView used to trigger an additional
         // root layout pass after launch and was implicated in the PA pointer Y-offset report.
-        fpsEnabled = LauncherPreferences.getSingleton() != null
-                && LauncherPreferences.getSingleton().isShowFps();
+        int hudMode = LauncherPreferences.getSingleton() != null
+                ? LauncherPreferences.getSingleton().getHudMode() : LauncherPreferences.HUD_OFF;
+        fpsEnabled = hudMode == LauncherPreferences.HUD_FPS;
         controls.setFpsEnabled(fpsEnabled);
+        if (hudMode == LauncherPreferences.HUD_FULL) {
+            // First segment names the graphics path: VK = Zink (OpenGL on Vulkan), GL = NG-GL4ES.
+            LauncherPreferences.Renderer r = instanceName != null
+                    ? new com.pridroid.InstanceSettings(instanceName).getRenderer() : null;
+            boolean vk = r == LauncherPreferences.Renderer.ZINK_ZFA
+                    || r == LauncherPreferences.Renderer.ZINK_OSMESA;
+            perfBar = new PerfBar(this, vk ? "VK" : "GL");
+            perfSampler = new PerfSampler(this);
+            perfThread = new android.os.HandlerThread("PerfOverlay");
+            perfThread.start();
+            perfHandler = new android.os.Handler(perfThread.getLooper());
+            controls.setPerfBar(perfBar);
+        }
         setContentView(root);
         hideSystemBars();   // after setContentView — the decor view / insets controller now exist
         // CRITICAL for gamepad: analog joystick MotionEvents (sticks/triggers) are delivered only to
@@ -824,6 +844,23 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
         }
     };
 
+    // === Performance bar: sample once a second on its own thread, paint on the UI thread ===
+    private final Runnable perfTick = new Runnable() {
+        @Override public void run() {
+            if (perfSampler == null || perfHandler == null) return;
+            long frames;
+            try { frames = nativeGetFrameCount(); }
+            catch (UnsatisfiedLinkError e) { frames = -1; }   // native not ready yet: no FPS this time
+            final PerfSampler.Stats stats = perfSampler.sample(frames);
+            ui.post(() -> {
+                if (perfBar == null || controls == null) return;
+                perfBar.setStats(stats);
+                controls.postInvalidateOnAnimation();
+            });
+            perfHandler.postDelayed(this, 1000);
+        }
+    };
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -837,7 +874,11 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
             ui.removeCallbacks(fpsTick);
             ui.postDelayed(fpsTick, 1000);
         }
-        if (gamepad != null) gamepad.start();         // resume the gamepad analog frame loop
+        if (perfHandler != null) {
+            perfHandler.removeCallbacks(perfTick);
+            perfHandler.post(perfTick);                 // the first sample only primes the deltas
+        }
+        if (gamepad != null) gamepad.start();        // resume the gamepad analog frame loop
         // Auto-hide the on-screen controls while a physical gamepad is connected (like Zomdroid).
         inputManager = (android.hardware.input.InputManager) getSystemService(INPUT_SERVICE);
         if (inputManager != null) inputManager.registerInputDeviceListener(deviceListener, null);
@@ -849,6 +890,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
         super.onPause();
         ui.removeCallbacks(loadingTick);
         ui.removeCallbacks(fpsTick);                   // stop the FPS poll while backgrounded
+        if (perfHandler != null) perfHandler.removeCallbacks(perfTick);
         if (gamepad != null) gamepad.stop();          // stop the loop, release held gamepad inputs
         if (inputManager != null) inputManager.unregisterInputDeviceListener(deviceListener);
         releasePan();                                 // release held camera-pan arrows
@@ -951,6 +993,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
     @Override
     protected void onDestroy() {
         ui.removeCallbacks(loadingTick);
+        if (perfThread != null) { perfThread.quitSafely(); perfThread = null; perfHandler = null; }
         GameLauncher.setGameOverlayLogCallback(null);
         super.onDestroy();
         GameLauncher.destroyPriDroidWindow();

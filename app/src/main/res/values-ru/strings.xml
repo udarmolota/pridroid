@@ -82,7 +82,11 @@
     <string name="compat_mode_dialog_msg">Это запасной режим для устройств, которые не проходят обычную загрузку. Он медленнее; если Prison Architect и так запускается, оставь его выключенным.</string>
     <string name="haptic_label">Вибрация при нажатии кнопок</string>
     <string name="audio_label">Звук в игре</string>
-    <string name="show_fps_label">Показывать счётчик FPS (слева вверху)</string>
+    <string name="hud_label">Показ в игре</string>
+    <string name="hud_hint">«Инфо-панель» — плашка сверху: загрузка видеочипа и процессора, память, потребление, температура и график FPS. Помогает понять, что тормозит игру.</string>
+    <string name="hud_off">Выкл</string>
+    <string name="hud_fps">Только FPS (слева вверху)</string>
+    <string name="hud_full">Инфо-панель</string>
     <string name="fps_cap_label">Ограничение FPS</string>
     <string name="fps_cap_hint">Ограничивает лишние кадры, снижая нагрев и расход батареи. Для Prison Architect обычно достаточно 60 FPS; 30 FPS — для слабых телефонов.</string>
     <string name="texq_label">Использование памяти текстурами</string>
@@ -282,7 +286,6 @@
     <string name="new_instance_with_dlc">%1$s + %2$d DLC</string>
     <string name="gog_item_game">ИГРА · %1$s</string>
     <string name="nav_wiki">Вики</string>
-</resources>
 
     <!-- Import / export screen (DataTransferFragment) -->
     <string name="nav_data_transfer">Импорт / экспорт</string>
@@ -324,3 +327,4 @@
     <string name="bug_report_save_failed">Не удалось сохранить отчёт: %1$s</string>
     <string name="bug_report_no_mail_use_file">На устройстве нет почтового приложения. Сохраните отчёт в файл и отправьте его с другого устройства.</string>
     <string name="bug_report_preparing">Готовлю отчёт…</string>
+</resources>
