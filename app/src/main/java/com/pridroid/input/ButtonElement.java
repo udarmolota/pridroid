@@ -1,5 +1,6 @@
 package com.pridroid.input;
 
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
@@ -20,6 +21,7 @@ public class ButtonElement extends ControlElement {
 
     private Shape shape;
     private String text;
+    private String icon;            // built-in icon name (ControlIcons), or null for the label
     private boolean isToggle;
     private Binding binding;
 
@@ -29,12 +31,15 @@ public class ButtonElement extends ControlElement {
     private final Paint fill   = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint iconPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF rect = new RectF();
+    private final RectF iconRect = new RectF();
 
     public ButtonElement(InputControlsView view, ControlElementDescription d) {
         super(view, d);
         this.shape = "CIRCLE".equalsIgnoreCase(d.shape) ? Shape.CIRCLE : Shape.RECT;
         this.text = d.text != null ? d.text : "";
+        this.icon = (d.icon != null && !d.icon.isEmpty()) ? d.icon : null;
         this.isToggle = d.isToggle;
         this.binding = (d.bindings != null && d.bindings.length > 0)
                 ? Binding.fromName(d.bindings[0], Binding.MOUSE_LEFT) : Binding.MOUSE_LEFT;
@@ -127,7 +132,14 @@ public class ButtonElement extends ControlElement {
             c.drawRoundRect(rect, r, r, fill);
             c.drawRoundRect(rect, r, r, stroke);
         }
-        if (!text.isEmpty()) {
+        Bitmap bmp = icon != null ? ControlIcons.get(view.getContext(), icon) : null;
+        if (bmp != null) {
+            // Same brightness as the label would have; the picture is white, so alpha is the tint.
+            iconPaint.setAlpha(Math.min(255, baseA + 75));
+            float half = Math.min(hw, hh) * 0.62f;
+            iconRect.set(cx - half, cy - half, cx + half, cy + half);
+            c.drawBitmap(bmp, null, iconRect, iconPaint);
+        } else if (!text.isEmpty()) {
             textPaint.setColor(0x00FFFFFF | (Math.min(255, baseA + 75) << 24));
             float ts = Math.min(hh, hw) * 0.7f;
             textPaint.setTextSize(ts);
@@ -145,6 +157,7 @@ public class ButtonElement extends ControlElement {
         d.type = "BUTTON";
         d.shape = shape.name();
         d.text = text;
+        d.icon = icon;
         d.isToggle = isToggle;
         d.bindings = new String[]{ binding.name() };
         return baseDescribe(d);
@@ -158,7 +171,12 @@ public class ButtonElement extends ControlElement {
     public boolean isToggle() { return isToggle; }
     public void setToggle(boolean t) { reset(); this.isToggle = t; }
     public String getText() { return text; }
-    public void setText(String t) { this.text = t != null ? t : ""; }
+    /** A label typed in the editor is what the player wants to see, so it replaces the icon. */
+    public void setText(String t) {
+        String nt = t != null ? t : "";
+        if (!nt.equals(text)) icon = null;
+        this.text = nt;
+    }
     public Shape getShape() { return shape; }
     public void setShape(Shape s) { this.shape = s; }
 }

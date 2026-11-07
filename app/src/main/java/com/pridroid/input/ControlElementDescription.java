@@ -17,6 +17,8 @@ public class ControlElementDescription {
     public float   scale;           // 0.5..2.0
     public int     alpha;           // 0..255
     public String  text;            // BUTTON label (may be null)
+    public String  icon;            // BUTTON: built-in icon name (assets/control_icons/<icon>.png),
+                                    // drawn instead of the label; null = show the label
 
     /**
      * Binding names (see {@link Binding}). Semantics per type:

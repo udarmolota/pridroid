@@ -464,7 +464,25 @@ public class InputControlsView extends View {
         }
         List<ControlElementDescription> list = (json != null) ? parse(json) : null;
         if (list == null || list.isEmpty()) list = readDefaultAsset();
+        else addDefaultIcons(list);
         applyDescriptions(list);
+    }
+
+    /**
+     * Layouts saved before buttons had icons still say "LBC", "1", "Esc"... Give each button that
+     * still carries a default button's label AND action the icon that default button now has. A
+     * button the player relabelled or rebound keeps its text. Saved with the layout's next save.
+     */
+    private void addDefaultIcons(List<ControlElementDescription> list) {
+        java.util.Map<String, String> icons = new java.util.HashMap<>();
+        for (ControlElementDescription d : readDefaultAsset())
+            if ("BUTTON".equals(d.type) && d.icon != null && d.text != null
+                    && d.bindings != null && d.bindings.length > 0)
+                icons.put(d.text + "|" + d.bindings[0], d.icon);
+        for (ControlElementDescription d : list)
+            if ("BUTTON".equals(d.type) && d.icon == null && d.text != null
+                    && d.bindings != null && d.bindings.length > 0)
+                d.icon = icons.get(d.text + "|" + d.bindings[0]);
     }
 
     public void loadDefault() {
