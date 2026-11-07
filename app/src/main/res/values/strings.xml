@@ -105,13 +105,6 @@ In the cloud: %2$s
     <string name="driver_auto_set_title">Recommended driver set</string>
     <string name="driver_auto_set">Detected GPU: %1$s.\n\nThe recommended Vulkan driver was set for this instance: %2$s.\n\nIf you get a black screen or artifacts, change it in the instance settings (the gear icon on the instance card).</string>
     <string name="nav_import_mods">Import Mods (ZIP)</string>
-    <string name="nav_export_saves">Export saves</string>
-    <string name="nav_import_saves">Import saves</string>
-    <string name="nav_export_settings">Export game settings</string>
-    <string name="nav_import_settings">Import game settings</string>
-    <string name="nav_export_logs">Export logs (ZIP)</string>
-    <string name="nav_export_layout">Export controls layout</string>
-    <string name="nav_import_layout">Import controls layout</string>
     <string name="nav_updates">New versions (GitHub)</string>
     <string name="nav_bug_report">Report a bug</string>
     <!-- Drawer footer icon labels (accessibility) -->
@@ -133,9 +126,6 @@ In the cloud: %2$s
     <string name="bug_report_email" translatable="false">210478@mail.ru</string>
     <string name="bug_report_subject">PRIDROID REPORT %1$s</string>
     <string name="bug_report_body">Hi, I have a new bug report.\n\nDescription: \n\n\n---\n%1$s</string>
-    <string name="bug_report_no_mail">No email app found on this device.</string>
-    <string name="bug_report_ready">Report ready: %1$d KB, %2$d files</string>
-    <string name="bug_report_failed">Could not create the report: %1$s</string>
     <!-- Support dialog (heart icon). ko-fi link is made clickable at runtime. -->
     <string name="donate_title">Support development</string>
     <string name="donate_message">Enjoying PriDroid and want to support it?\n\nMade and maintained by: ko-fi.com/udarmolota\n\nEvery bit helps keep the work going. Thank you! ❤</string>
@@ -309,3 +299,44 @@ In the cloud: %2$s
     <string name="gog_item_game">GAME · %1$s</string>
     <string name="nav_wiki">Wiki</string>
 </resources>
+
+    <!-- Import / export screen (DataTransferFragment) -->
+    <string name="nav_data_transfer">Import / export</string>
+    <string name="transfer_instance">Instance</string>
+    <string name="transfer_import">Import…</string>
+    <string name="transfer_export">Export…</string>
+    <string name="choose_instance_needed">Choose an instance first</string>
+    <string name="saves_transfer_title">Saves</string>
+    <string name="saves_transfer_hint">Your prisons as a zip: export them to back them up or to move them to another device. Import takes a zip exported from PriDroid or a zip of .prison files from the PC. Saves with the same names in this instance are replaced.</string>
+    <string name="saves_transfer_import_confirm">Import %1$s into the saves of %2$s? Saves with the same names are replaced.</string>
+    <string name="settings_transfer_title">Game settings</string>
+    <string name="settings_transfer_hint">Prison Architect\'s own settings (preferences.txt and settings.txt) as a zip. Importing replaces this instance\'s game settings.</string>
+    <string name="settings_transfer_import_confirm">Import %1$s into the game settings of %2$s? Its current settings are replaced.</string>
+    <string name="controls_transfer_title">On-screen controls</string>
+    <string name="controls_transfer_hint">This instance\'s on-screen controls layout as a .json file, to keep or to share. Importing replaces the layout.</string>
+    <string name="controls_transfer_import_confirm">Replace the on-screen controls of %2$s with %1$s?</string>
+    <string name="transfer_exported">Exported %1$s (%2$d KB)</string>
+    <string name="transfer_export_failed">Export failed: %1$s</string>
+    <string name="transfer_nothing_to_export">nothing to export yet</string>
+    <string name="transfer_imported">Restored %1$s → %2$s</string>
+    <string name="transfer_import_failed">Import failed: %1$s</string>
+    <string name="controls_exported">Controls layout exported</string>
+    <string name="controls_imported">Controls layout imported into %1$s. Restart the game to use it.</string>
+    <string name="controls_import_failed">Import failed: %1$s</string>
+
+    <!-- Report a bug screen (BugReportFragment) -->
+    <string name="bug_report_pick_instance">Which game is this report about?</string>
+    <string name="bug_report_intro">Something went wrong? Send us a report. It carries the game\'s logs, so we can see what happened.</string>
+    <string name="bug_report_group_email">Send by email</string>
+    <string name="bug_report_steps">1. Choose the game above.\n2. Tap Send by email.\n3. In the list that opens, pick your mail app (Gmail, Outlook…).\n4. Write a few words about what happened and send.</string>
+    <string name="bug_report_send_email">Send by email</string>
+    <string name="bug_report_pick_mail">Send with</string>
+    <string name="bug_report_no_email_title">No email app on this device?</string>
+    <string name="bug_report_no_email_text">Save the report to a file, then send it from any device to this address. Attach the file and write a few words about what happened.</string>
+    <string name="bug_report_copy">Copy</string>
+    <string name="bug_report_copied">Address copied</string>
+    <string name="bug_report_save_file">Save report to a file</string>
+    <string name="bug_report_saved">Report saved</string>
+    <string name="bug_report_save_failed">Could not save the report: %1$s</string>
+    <string name="bug_report_no_mail_use_file">No email app found on this device. Save the report to a file and send it from another device.</string>
+    <string name="bug_report_preparing">Preparing bug report…</string>

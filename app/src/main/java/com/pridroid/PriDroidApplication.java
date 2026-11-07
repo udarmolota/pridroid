@@ -26,6 +26,10 @@ public class PriDroidApplication extends Application {
         super.onCreate();
         APP = this;
         installCrashLogger();          // FIRST — so even early-startup crashes get recorded
+        // launcher.log (LauncherLog): main process only — a secondary process would rotate the live
+        // log out from under the main one.
+        String startProc = getProcessName();
+        if (startProc == null || startProc.equals(getPackageName())) LauncherLog.init(this);
         migrateLegacyPreferences();
         installFullBouncyCastle();
         AppStorage.init(this);
@@ -160,6 +164,11 @@ public class PriDroidApplication extends Application {
                 w.println();
             } catch (Throwable ignored) { /* never make crash-logging itself crash */ }
             Log.e("PriDroid", "Uncaught exception on thread '" + thread.getName() + "'", ex);
+            // Also into launcher.log, synchronously: the logcat stream may not get to it before death.
+            try {
+                LauncherLog.line("UNCAUGHT on thread '" + thread.getName() + "': "
+                        + Log.getStackTraceString(ex));
+            } catch (Throwable ignored) { }
             if (prev != null) prev.uncaughtException(thread, ex);   // keep default crash behaviour
         });
     }

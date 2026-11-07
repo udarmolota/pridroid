@@ -99,13 +99,6 @@ Na nuvem: %2$s
     <string name="driver_auto_set">GPU detectada: %1$s.\n\nO driver Vulkan recomendado foi aplicado a esta instância: %2$s.\n\nSe aparecer tela preta ou artefatos, troque nas configurações da instância (o ícone de engrenagem no cartão dela).</string>
     <string name="nav_download_mods">Mods do Workshop</string>
     <string name="nav_import_mods">Importar mods (ZIP)</string>
-    <string name="nav_export_saves">Exportar jogos salvos</string>
-    <string name="nav_import_saves">Importar jogos salvos</string>
-    <string name="nav_export_settings">Exportar configurações do jogo</string>
-    <string name="nav_import_settings">Importar configurações do jogo</string>
-    <string name="nav_export_logs">Exportar registros (ZIP)</string>
-    <string name="nav_export_layout">Exportar layout dos controles</string>
-    <string name="nav_import_layout">Importar layout dos controles</string>
     <string name="nav_updates">Novas versões (GitHub)</string>
     <string name="nav_bug_report">Relatar um problema</string>
     <!-- Drawer footer icon labels (accessibility) -->
@@ -114,7 +107,6 @@ Na nuvem: %2$s
     <string name="link_soon">Em breve</string>
     <string name="bug_report_subject">PRIDROID REPORT %1$s</string>
     <string name="bug_report_body">Olá, tenho um novo relato de problema.\n\nDescrição: \n\n\n---\n%1$s</string>
-    <string name="bug_report_no_mail">Nenhum app de e-mail encontrado neste aparelho.</string>
     <!-- Support dialog (heart icon). ko-fi link is made clickable at runtime. -->
     <string name="donate_title">Apoiar o desenvolvimento</string>
     <string name="donate_message">Gostou do PriDroid e quer apoiar o projeto?\n\nCriado e mantido por: ko-fi.com/udarmolota\n\nCada contribuição ajuda o trabalho a continuar. Obrigado! ❤</string>
@@ -283,3 +275,44 @@ Na nuvem: %2$s
     <string name="gog_item_game">JOGO · %1$s</string>
     <string name="nav_wiki">Wiki</string>
 </resources>
+
+    <!-- Import / export screen (DataTransferFragment) -->
+    <string name="nav_data_transfer">Importar / exportar</string>
+    <string name="transfer_instance">Instância</string>
+    <string name="transfer_import">Importar…</string>
+    <string name="transfer_export">Exportar…</string>
+    <string name="choose_instance_needed">Primeiro escolha uma instância</string>
+    <string name="saves_transfer_title">Jogos salvos</string>
+    <string name="saves_transfer_hint">Suas prisões num zip: exporte como cópia ou para levar a outro aparelho. Importar aceita um zip exportado do PriDroid ou um zip de arquivos .prison do PC. Jogos salvos com o mesmo nome nesta instância são substituídos.</string>
+    <string name="saves_transfer_import_confirm">Importar %1$s nos jogos salvos de %2$s? Jogos salvos com o mesmo nome são substituídos.</string>
+    <string name="settings_transfer_title">Configurações do jogo</string>
+    <string name="settings_transfer_hint">As configurações do próprio Prison Architect (preferences.txt e settings.txt) num zip. Importar substitui as configurações do jogo desta instância.</string>
+    <string name="settings_transfer_import_confirm">Importar %1$s nas configurações do jogo de %2$s? As configurações atuais são substituídas.</string>
+    <string name="controls_transfer_title">Controles na tela</string>
+    <string name="controls_transfer_hint">O layout dos controles na tela desta instância como arquivo .json, para guardar ou compartilhar. Importar substitui o layout.</string>
+    <string name="controls_transfer_import_confirm">Substituir os controles na tela de %2$s por %1$s?</string>
+    <string name="transfer_exported">Exportado: %1$s (%2$d KB)</string>
+    <string name="transfer_export_failed">Falha ao exportar: %1$s</string>
+    <string name="transfer_nothing_to_export">ainda não há nada para exportar</string>
+    <string name="transfer_imported">Restaurado: %1$s → %2$s</string>
+    <string name="transfer_import_failed">Falha ao importar: %1$s</string>
+    <string name="controls_exported">Layout dos controles exportado</string>
+    <string name="controls_imported">Layout dos controles importado em %1$s. Reinicie o jogo para usá-lo.</string>
+    <string name="controls_import_failed">Falha ao importar: %1$s</string>
+
+    <!-- Report a bug screen (BugReportFragment) -->
+    <string name="bug_report_pick_instance">Sobre qual jogo é este relato?</string>
+    <string name="bug_report_intro">Algo deu errado? Envie-nos um relato. Ele leva os registros do jogo, assim vemos o que aconteceu.</string>
+    <string name="bug_report_group_email">Enviar por e-mail</string>
+    <string name="bug_report_steps">1. Escolha o jogo acima.\n2. Toque em Enviar por e-mail.\n3. Na lista que abrir, escolha seu app de e-mail (Gmail, Outlook…).\n4. Escreva algumas palavras sobre o que aconteceu e envie.</string>
+    <string name="bug_report_send_email">Enviar por e-mail</string>
+    <string name="bug_report_pick_mail">Enviar com</string>
+    <string name="bug_report_no_email_title">Sem app de e-mail no aparelho?</string>
+    <string name="bug_report_no_email_text">Salve o relato em um arquivo e envie de qualquer aparelho para este endereço. Anexe o arquivo e escreva algumas palavras sobre o que aconteceu.</string>
+    <string name="bug_report_copy">Copiar</string>
+    <string name="bug_report_copied">Endereço copiado</string>
+    <string name="bug_report_save_file">Salvar relato em um arquivo</string>
+    <string name="bug_report_saved">Relato salvo</string>
+    <string name="bug_report_save_failed">Não foi possível salvar o relato: %1$s</string>
+    <string name="bug_report_no_mail_use_file">Nenhum app de e-mail neste aparelho. Salve o relato em um arquivo e envie de outro aparelho.</string>
+    <string name="bug_report_preparing">Preparando o relato…</string>

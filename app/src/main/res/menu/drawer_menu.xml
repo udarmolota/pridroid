@@ -31,46 +31,25 @@
             android:title="@string/nav_download_mods" />
     </group>
 
-    <!-- 3) Settings + data transfer (saves / settings / controls layout) -->
+    <!-- 3) Settings + data transfer: every import / export (saves, game settings, controls layout)
+         is one screen (DataTransferFragment), not six rows that each asked for the instance. -->
     <group android:id="@+id/group_data" android:checkableBehavior="none">
         <item
             android:id="@+id/action_settings"
             android:icon="@drawable/mt_icon_settings"
             android:title="@string/nav_settings" />
         <item
-            android:id="@+id/action_export_saves"
-            android:icon="@drawable/mt_icon_save"
-            android:title="@string/nav_export_saves" />
-        <item
-            android:id="@+id/action_import_saves"
+            android:id="@+id/action_data_transfer"
             android:icon="@drawable/mt_icon_folder_open"
-            android:title="@string/nav_import_saves" />
-        <item
-            android:id="@+id/action_export_settings"
-            android:icon="@drawable/mt_icon_settings"
-            android:title="@string/nav_export_settings" />
-        <item
-            android:id="@+id/action_import_settings"
-            android:icon="@drawable/mt_icon_folder_open"
-            android:title="@string/nav_import_settings" />
-        <item
-            android:id="@+id/action_export_layout"
-            android:icon="@drawable/mt_icon_folder"
-            android:title="@string/nav_export_layout" />
-        <item
-            android:id="@+id/action_import_layout"
-            android:icon="@drawable/mt_icon_folder_open"
-            android:title="@string/nav_import_layout" />
+            android:title="@string/nav_data_transfer" />
     </group>
 
     <!-- 4) Diagnostics -->
     <group android:id="@+id/group_files" android:checkableBehavior="none">
         <!-- "Manage storage" lives on each instance card's own menu (menu_game_instance.xml), where
              it acts on that instance — a global duplicate only made this drawer longer. -->
-        <item
-            android:id="@+id/action_export_logs"
-            android:icon="@drawable/mt_icon_logfile"
-            android:title="@string/nav_export_logs" />
+        <!-- One screen: by email (mail apps only) or saved to a file (BugReportFragment). It also
+             replaces the old "Export logs" row: saving the report to a file is that export. -->
         <item
             android:id="@+id/action_bug_report"
             android:icon="@drawable/ic_bug_report"

@@ -54,6 +54,16 @@
         android:name="com.pridroid.fragments.GogLoginFragment"
         android:label="@string/nav_gog_login" />
 
+    <fragment
+        android:id="@+id/data_transfer_fragment"
+        android:name="com.pridroid.fragments.DataTransferFragment"
+        android:label="@string/nav_data_transfer" />
+
+    <fragment
+        android:id="@+id/bug_report_fragment"
+        android:name="com.pridroid.fragments.BugReportFragment"
+        android:label="@string/nav_bug_report" />
+
     <action android:id="@+id/action_settings"
         app:destination="@id/settings_fragment" />
 
@@ -83,5 +93,11 @@
 
     <action android:id="@+id/action_gog_login"
         app:destination="@id/gog_login_fragment" />
+
+    <action android:id="@+id/action_open_data_transfer"
+        app:destination="@id/data_transfer_fragment" />
+
+    <action android:id="@+id/action_open_bug_report"
+        app:destination="@id/bug_report_fragment" />
 
 </navigation>

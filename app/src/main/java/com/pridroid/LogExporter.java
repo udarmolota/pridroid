@@ -13,8 +13,22 @@ import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-/** Collects the Prison Architect + PriDroid diagnostics needed for a useful bug report. */
+/**
+ * Collects the Prison Architect + PriDroid diagnostics needed for a useful bug report.
+ *
+ * <p>The first entry is report.txt ({@link ReportInfo}: device, build id, install location, RAM,
+ * instance state), followed by the launcher's own session logs ({@link LauncherLog}), so a launcher
+ * that crashed before the game ever started still produces a useful zip — with or without a game
+ * instance. Files are added by name only; directories are never swept. Missing files are skipped.
+ */
 public final class LogExporter {
+
+    /** Ship only this much of the end of an append-forever log (a fault storm can grow it to tens of MB). */
+    private static final long TAIL_BYTES = 256 * 1024;
+
+    /** launcher.log copies: the head (the device header) plus this much of the end. */
+    private static final long LAUNCHER_TAIL_BYTES = 2L * 1024 * 1024;
+    private static final long LAUNCHER_HEAD_BYTES = 32 * 1024;
 
     private LogExporter() {}
 
@@ -25,53 +39,95 @@ public final class LogExporter {
         public boolean ok() { return error == null && !items.isEmpty(); }
     }
 
-    public static Result export(android.content.Context ctx, GameInstance gi, OutputStream rawOut) {
+    private static void put(java.util.Map<String, File> m, String entryName, File f) {
+        if (f != null && f.isFile()) m.put(entryName, f);
+    }
+
+    /**
+     * Build the report zip. {@code gi} may be null — no instance yet, or the player has none — and
+     * the zip is still worth sending then: report.txt and launcher.log are exactly what a launcher
+     * that crashed before the game started leaves behind. Instance-scoped files are skipped then.
+     */
+    public static Result export(android.content.Context ctx, @androidx.annotation.Nullable GameInstance gi,
+                                OutputStream rawOut) {
         Result r = new Result();
-        if (gi == null) { r.error = "No game instance selected."; return r; }
 
-        File gamePath = new File(gi.getGamePath());
-        File userDir  = gi.getUserDataDir();
-
+        File home = new File(AppStorage.requireSingleton().getHomePath());
         // Global (not instance-scoped) uncaught-crash log — e.g. an in-app Steam download that
         // hard-crashed the app. Lives in the app's private files dir.
-        File crashLog = new File(AppStorage.requireSingleton().getHomePath(),
-                PriDroidApplication.CRASH_LOG);
+        File crashLog = new File(home, PriDroidApplication.CRASH_LOG);
 
-        File[] candidates = {
-                // Prison Architect's own log. Unlike RimWorld/Unity it does not create Player.log.
-                new File(userDir, "debug.txt"),
-                new File(gamePath, "pridroid.log"),
-                new File(gamePath, "box64.log"),
-                new File(gamePath, "emulate_trace.log"),
-                // box64 appends one line per SIGSEGV here (raw write(), so it survives a hard crash and
-                // keeps the history of every run) with the guest RIP/RSP, the native pc and the tid —
-                // often the only crash locator we get, since pridroid.log can lose its tail and a
-                // non-root app cannot read the system tombstone. Written to $HOME = the instance dir.
-                new File(gamePath, "sigsegv_fault.log"),
-                // PA settings include active mod names and all graphics/gameplay options.
-                new File(userDir, "preferences.txt"),
-                new File(userDir, "settings.txt"),
-                new File(userDir, "continue_game.json"),
-                // PriDroid's generated display-size record, separate from PA's own preferences.
-                new File(gamePath, "Config/Prefs.xml"),
-                crashLog,
-        };
+        // Zip entry name -> file, in zip order.
+        java.util.LinkedHashMap<String, File> candidates = new java.util.LinkedHashMap<>();
+        // Entry name -> {head bytes, tail bytes} for files shipped only in part.
+        java.util.HashMap<String, long[]> caps = new java.util.HashMap<>();
+        // The launcher's session logs (LauncherLog): header + logcat from app start + milestones.
+        // The only record of a launcher that died before the game started. The .prev generations
+        // matter because players relaunch the app after a crash before reporting it.
+        for (String n : new String[] { LauncherLog.FILE, LauncherLog.PREV, LauncherLog.PREV2 }) {
+            put(candidates, n, new File(home, n));
+            caps.put(n, new long[] { LAUNCHER_HEAD_BYTES, LAUNCHER_TAIL_BYTES });
+        }
+        if (gi != null) {
+            File gamePath = new File(gi.getGamePath());
+            File userDir  = gi.getUserDataDir();
+            // Prison Architect's own log. Unlike RimWorld/Unity it does not create Player.log.
+            put(candidates, "debug.txt", new File(userDir, "debug.txt"));
+            put(candidates, "pridroid.log", new File(gamePath, "pridroid.log"));
+            // stderr of the standalone-exec path (pridroid.c), when that path is used.
+            put(candidates, "pridroid_game.log", new File(gamePath, "pridroid_game.log"));
+            put(candidates, "box64.log", new File(gamePath, "box64.log"));
+            put(candidates, "emulate_trace.log", new File(gamePath, "emulate_trace.log"));
+            caps.put("emulate_trace.log", new long[] { 0, TAIL_BYTES });
+            // box64 appends one line per SIGSEGV here (raw write(), so it survives a hard crash and
+            // keeps the history of every run) with the guest RIP/RSP, the native pc and the tid —
+            // often the only crash locator we get, since pridroid.log can lose its tail and a
+            // non-root app cannot read the system tombstone. Written to $HOME = the instance dir.
+            // Only the tail ships: one repeating fault can grow it endlessly, and the newest runs
+            // are at the end.
+            put(candidates, "sigsegv_fault.log", new File(gamePath, "sigsegv_fault.log"));
+            caps.put("sigsegv_fault.log", new long[] { 0, TAIL_BYTES });
+            // PA settings include active mod names and all graphics/gameplay options.
+            put(candidates, "preferences.txt", new File(userDir, "preferences.txt"));
+            put(candidates, "settings.txt", new File(userDir, "settings.txt"));
+            put(candidates, "continue_game.json", new File(userDir, "continue_game.json"));
+            // PriDroid's generated display-size record, separate from PA's own preferences.
+            put(candidates, "Prefs.xml", new File(gamePath, "Config/Prefs.xml"));
+        }
+        // Appended forever (every uncaught exception of every session): the newest are at the end.
+        put(candidates, PriDroidApplication.CRASH_LOG, crashLog);
+        caps.put(PriDroidApplication.CRASH_LOG, new long[] { 0, TAIL_BYTES });
 
         try (ZipOutputStream zos = new ZipOutputStream(new BufferedOutputStream(rawOut))) {
             byte[] buf = new byte[65536];
-            addPriDroidInfo(ctx, gi, zos, r);
-            for (File f : candidates) {
+            // report.txt FIRST: device, build id, install location, RAM, free space, instance state
+            // and log ages. Built here, on the export worker thread (it probes the GPU).
+            if (ctx != null) addReport(ctx, zos, gi, r);
+            if (gi != null) addPriDroidInfo(ctx, gi, zos, r);
+            for (java.util.Map.Entry<String, File> e : candidates.entrySet()) {
+                File f = e.getValue();
                 if (f == null || !f.isFile()) continue;
-                zos.putNextEntry(new ZipEntry(f.getName()));
+                zos.putNextEntry(new ZipEntry(e.getKey()));
                 try (FileInputStream in = new FileInputStream(f)) {
-                    int n;
-                    while ((n = in.read(buf)) != -1) {
-                        zos.write(buf, 0, n);
-                        r.bytes += n;
+                    long[] cap = caps.get(e.getKey());
+                    long len = f.length();
+                    if (cap != null && len > cap[0] + cap[1]) {
+                        // Head (e.g. launcher.log's device header) + marker + tail.
+                        r.bytes += copy(in, zos, buf, cap[0]);
+                        long skip = len - cap[1] - cap[0];
+                        byte[] mark = ("\n... [" + skip + " bytes skipped by the report] ...\n")
+                                .getBytes(StandardCharsets.UTF_8);
+                        if (cap[0] > 0) { zos.write(mark); r.bytes += mark.length; }
+                        while (skip > 0) {
+                            long s = in.skip(skip);
+                            if (s <= 0) break;
+                            skip -= s;
+                        }
                     }
+                    r.bytes += copy(in, zos, buf, Long.MAX_VALUE);
                 }
                 zos.closeEntry();
-                r.items.add(f.getName());
+                r.items.add(e.getKey());
             }
             addLogcat(zos, buf, r);
             if (ctx != null) addExitInfo(ctx, zos, buf, r);
@@ -83,7 +139,38 @@ public final class LogExporter {
         return r;
     }
 
-    /** Human-readable launcher/device state: the first file to inspect in every report. */
+    /** Copy at most {@code max} bytes of {@code in} into the zip; returns the bytes written. */
+    private static long copy(InputStream in, ZipOutputStream zos, byte[] buf, long max)
+            throws java.io.IOException {
+        long done = 0;
+        while (done < max) {
+            int n = in.read(buf, 0, (int) Math.min(buf.length, max - done));
+            if (n <= 0) break;
+            zos.write(buf, 0, n);
+            done += n;
+        }
+        return done;
+    }
+
+    /** report.txt: the ReportInfo header. A failing probe is written into the entry, never thrown. */
+    private static void addReport(android.content.Context ctx, ZipOutputStream zos, GameInstance gi,
+                                  Result r) throws java.io.IOException {
+        final String name = "report.txt";
+        String text;
+        try {
+            text = ReportInfo.header(ctx, gi);
+        } catch (Throwable t) {
+            text = "report header failed: " + android.util.Log.getStackTraceString(t);
+        }
+        byte[] out = text.getBytes(StandardCharsets.UTF_8);
+        zos.putNextEntry(new ZipEntry(name));
+        zos.write(out);
+        zos.closeEntry();
+        r.bytes += out.length;
+        r.items.add(name);
+    }
+
+    /** The instance's launcher settings (renderer, driver, scale, toggles): pridroid_info.txt. */
     private static void addPriDroidInfo(android.content.Context ctx, GameInstance gi,
                                         ZipOutputStream zos, Result r) throws java.io.IOException {
         File game = new File(gi.getGamePath(), C.files.GAME_BIN);
@@ -244,48 +331,73 @@ public final class LogExporter {
         }
     }
 
+    /** A logcat snapshot this few lines long means the command was refused or the ROM hides the buffers. */
+    private static final int LOGCAT_MIN_LINES = 100;
+
     /**
      * Adds recent logcat lines visible to this app UID. Android normally hides other apps' logs,
-     * but Java, native and box64 output from PriDroid remains available. A capture failure is
-     * recorded inside the entry instead of preventing the regular log files from being exported.
+     * but Java, native and box64 output from PriDroid remains available. "-b all" is refused
+     * outright on some strict ROMs (it asks for buffers that need READ_LOGS) or returns next to
+     * nothing; then the default buffer set is tried, which logcat filters to what this UID may read.
+     * The command that produced the entry is its first line, so an empty-looking snapshot says why.
+     * A capture failure is recorded inside the entry instead of preventing the regular log files
+     * from being exported. The live session record is launcher.log.
      */
     private static void addLogcat(ZipOutputStream zos, byte[] buf, Result r)
             throws java.io.IOException {
         final String name = "logcat.txt";
-        Process process = null;
+        String[][] commands = {
+                { "logcat", "-b", "all", "-d", "-v", "threadtime", "-t", "8000" },
+                { "logcat", "-d", "-v", "threadtime", "-t", "8000" },
+        };
+        StringBuilder notes = new StringBuilder();
+        byte[] best = null;
+        String bestCmd = null;
+        int bestLines = -1;
+        for (String[] cmd : commands) {
+            String cmdStr = String.join(" ", cmd);
+            Process process = null;
+            try {
+                process = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(1 << 20);
+                try (InputStream in = process.getInputStream()) {
+                    int n;
+                    while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                }
+                int exitCode = process.waitFor();
+                byte[] data = bo.toByteArray();
+                int lines = 0;
+                for (byte b : data) if (b == '\n') lines++;
+                notes.append("# ").append(cmdStr).append(" -> exit ").append(exitCode)
+                     .append(", ").append(lines).append(" lines\n");
+                if (lines > bestLines) { best = data; bestCmd = cmdStr; bestLines = lines; }
+                if (exitCode == 0 && lines >= LOGCAT_MIN_LINES) break;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                notes.append("# ").append(cmdStr).append(" -> interrupted\n");
+                break;
+            } catch (Exception e) {
+                notes.append("# ").append(cmdStr).append(" -> failed: ").append(e).append('\n');
+            } finally {
+                if (process != null) process.destroy();
+            }
+        }
         long written = 0;
         zos.putNextEntry(new ZipEntry(name));
         try {
-            process = new ProcessBuilder(
-                    "logcat", "-b", "all", "-d", "-v", "threadtime", "-t", "8000")
-                    .redirectErrorStream(true)
-                    .start();
-            try (InputStream in = process.getInputStream()) {
-                int n;
-                while ((n = in.read(buf)) != -1) {
-                    zos.write(buf, 0, n);
-                    written += n;
-                }
+            byte[] head = ("# command: " + (bestCmd != null ? bestCmd : "(none succeeded)") + "\n"
+                    + notes).getBytes(StandardCharsets.UTF_8);
+            zos.write(head);
+            written += head.length;
+            if (best != null && best.length > 0) {
+                zos.write(best);
+                written += best.length;
+            } else {
+                byte[] msg = "logcat returned no accessible entries.\n".getBytes(StandardCharsets.UTF_8);
+                zos.write(msg);
+                written += msg.length;
             }
-            int exitCode = process.waitFor();
-            if (written == 0) {
-                byte[] message = ("logcat returned no accessible entries (exit "
-                        + exitCode + ").\n").getBytes(StandardCharsets.UTF_8);
-                zos.write(message);
-                written += message.length;
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            byte[] message = "logcat capture interrupted.\n".getBytes(StandardCharsets.UTF_8);
-            zos.write(message);
-            written += message.length;
-        } catch (Exception e) {
-            byte[] message = ("logcat capture failed: " + e + "\n")
-                    .getBytes(StandardCharsets.UTF_8);
-            zos.write(message);
-            written += message.length;
         } finally {
-            if (process != null) process.destroy();
             zos.closeEntry();
         }
         r.bytes += written;
