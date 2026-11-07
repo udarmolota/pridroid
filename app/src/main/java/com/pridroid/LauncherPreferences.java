@@ -254,6 +254,14 @@ public class LauncherPreferences {
         prefs.edit().putString("last_instance", name).apply();
     }
 
+    // --- "What's new" dialog ---
+    // The version it was last shown for, so it comes up once per version (LauncherFragment).
+
+    public String getReleaseNotesShownFor() { return prefs.getString("release_notes_shown_for", ""); }
+    public void setReleaseNotesShownFor(String version) {
+        prefs.edit().putString("release_notes_shown_for", version).apply();
+    }
+
     // --- In-game display — global. Off, the classic top-left "FPS: XX", or the full performance
     // bar (GPU/CPU/RAM/power/temperature/FPS graph) ported from Zomdroid. ---
 

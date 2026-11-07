@@ -319,4 +319,7 @@ Na nuvem: %2$s
     <string name="bug_report_save_failed">Não foi possível salvar o relato: %1$s</string>
     <string name="bug_report_no_mail_use_file">Nenhum app de e-mail neste aparelho. Salve o relato em um arquivo e envie de outro aparelho.</string>
     <string name="bug_report_preparing">Preparando o relato…</string>
+    <!-- "What's new" (LauncherFragment.maybeShowReleaseNotes) -->
+    <string name="release_notes_title">Novidades da v%1$s</string>
+    <string name="release_notes_body">– Painel de desempenho\nConfigurações → Fluidez → Exibição no jogo: Desligado, Apenas FPS ou Painel de info.\n\n– Ícones nos botões na tela\nCliques, velocidades 1–3, girar, pausa, menu, teclado e mostrar/ocultar controles agora têm imagens em vez de letras. Os layouts que você já salvou também os recebem; botões que você renomeou mantêm seu texto.\n\n– Uma só tela para importar e exportar\n\n– Relatar um problema agora tem sua própria tela\n\n– Renderizador NG-GL4ES atualizado, com correções e ganhos de velocidade do Zomdroid</string>
 </resources>

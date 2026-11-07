@@ -102,6 +102,25 @@ public class LauncherFragment extends Fragment {
             appendLog("Installing renderer libraries...");
             InstallerService.startInstallDeps(requireContext());
         }
+        maybeShowReleaseNotes();
+    }
+
+    /**
+     * "What's new", shown once per installed version - after an update AND after a fresh install,
+     * as in ValDroid and Zomdroid: a clean install is a common way to update, and treating those
+     * players as newcomers would hide the notes from exactly them. The text ships in strings.xml
+     * instead of being fetched, so it does not depend on the network being up at that moment.
+     */
+    private void maybeShowReleaseNotes() {
+        LauncherPreferences lp = LauncherPreferences.requireSingleton();
+        String current = com.pridroid.BuildConfig.VERSION_NAME;
+        if (current.equals(lp.getReleaseNotesShownFor())) return;
+        lp.setReleaseNotesShownFor(current);
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle(getString(R.string.release_notes_title, current))
+                .setMessage(R.string.release_notes_body)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     @Override

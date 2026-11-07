@@ -343,4 +343,8 @@ In the cloud: %2$s
     <string name="bug_report_save_failed">Could not save the report: %1$s</string>
     <string name="bug_report_no_mail_use_file">No email app found on this device. Save the report to a file and send it from another device.</string>
     <string name="bug_report_preparing">Preparing bug report…</string>
+    <!-- "What's new" dialog, shown once per version (LauncherFragment.maybeShowReleaseNotes), cut from
+         the release notes. Keep each string on one line: a line break inside it becomes a space. -->
+    <string name="release_notes_title">What\'s new in v%1$s</string>
+    <string name="release_notes_body">– Performance overlay\nSettings → Frame rate → In-game display: Off, Only FPS, or Full info.\n\n– Icons on the on-screen buttons\nClicks, speeds 1–3, rotate, pause, menu, keyboard and show/hide controls now have pictures instead of letters. Layouts you already saved get them too; buttons you renamed keep your text.\n\n– One screen for import and export\n\n– Report a bug is now its own screen\n\n– Updated NG-GL4ES renderer, with fixes and speedups from Zomdroid</string>
 </resources>

@@ -317,4 +317,7 @@ En la nube: %2$s
     <string name="bug_report_save_failed">No se pudo guardar el informe: %1$s</string>
     <string name="bug_report_no_mail_use_file">No hay app de correo en este dispositivo. Guarda el informe en un archivo y envíalo desde otro dispositivo.</string>
     <string name="bug_report_preparing">Preparando el informe…</string>
+    <!-- "What's new" (LauncherFragment.maybeShowReleaseNotes) -->
+    <string name="release_notes_title">Novedades de v%1$s</string>
+    <string name="release_notes_body">– Panel de rendimiento\nAjustes → Fluidez → Información en el juego: Desactivado, Solo FPS o Panel de información.\n\n– Iconos en los botones en pantalla\nLos clics, las velocidades 1–3, girar, pausa, menú, teclado y mostrar/ocultar controles ahora tienen imágenes en lugar de letras. Las distribuciones que ya guardaste también las reciben; los botones que renombraste conservan tu texto.\n\n– Una sola pantalla para importar y exportar\n\n– Reportar un error ahora tiene su propia pantalla\n\n– Renderizador NG-GL4ES actualizado, con correcciones y mejoras de velocidad de Zomdroid</string>
 </resources>
