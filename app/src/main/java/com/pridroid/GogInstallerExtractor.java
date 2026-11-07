@@ -38,6 +38,9 @@ public final class GogInstallerExtractor {
     /** GOG installers put the game under this prefix; detected dynamically but this is the norm. */
     private static final String GAME_MARKER = "/game/";
 
+    /** Smallest .sh in a ZIP that may be an installer; GOG's launcher scripts are a few KB. */
+    private static final long MIN_INSTALLER_BYTES = 1024L * 1024L;
+
     private GogInstallerExtractor() {}
 
     public interface Progress { void report(String message); }
@@ -51,16 +54,20 @@ public final class GogInstallerExtractor {
         if (file == null || !file.isFile()) return false;
         // A single makeself/GOG .sh: shell shebang + a Makeself/mojosetup marker in the header.
         if (isMakeselfInstaller(file)) return true;
-        // A .zip bundling .sh installers: contains *.sh entries and NOT the game binary itself.
+        // A .zip bundling .sh installers: contains installer-sized *.sh entries and NOT the game
+        // binary itself. Size matters: a zipped INSTALLED GOG game carries start.sh and support/*.sh,
+        // a few KB of launcher script each, and must take the plain-zip path, not this one (field
+        // report 2026-10-18: "Error reading Zip content from .../gog_0_start.sh").
         if (isZip(file)) {
             try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(file)) {
                 boolean hasSh = false, hasBin = false;
                 Enumeration<? extends ZipEntry> en = zf.entries();
                 while (en.hasMoreElements()) {
-                    String n = en.nextElement().getName();
-                    String base = baseName(n);
+                    ZipEntry e = en.nextElement();
+                    String base = baseName(e.getName());
                     if (base.equals(C.files.GAME_BIN)) hasBin = true;
-                    if (base.toLowerCase().endsWith(".sh")) hasSh = true;
+                    if (base.toLowerCase().endsWith(".sh")
+                            && (e.getSize() < 0 || e.getSize() >= MIN_INSTALLER_BYTES)) hasSh = true;
                 }
                 return hasSh && !hasBin;
             } catch (IOException e) {
@@ -101,15 +108,20 @@ public final class GogInstallerExtractor {
                             while ((len = zis.read(buf)) != -1) os.write(buf, 0, len);
                         }
                         zis.closeEntry();
-                        installers.add(tmp);
                         temps.add(tmp);
+                        // Only a real Makeself installer carries a ZIP payload; any other script
+                        // (GOG's start.sh, support/*.sh) would fail as "Error reading Zip content".
+                        if (isMakeselfInstaller(tmp)) installers.add(tmp);
+                        else Log.i(TAG, "skipping " + e.getName() + ": not a GOG installer");
                     }
                 }
             } else {
                 throw new IOException("Not a GOG installer or installer bundle: " + source.getName());
             }
             if (installers.isEmpty())
-                throw new IOException("No .sh installers found in " + source.getName());
+                throw new IOException("No GOG installer in " + source.getName()
+                        + ". Pick the game's installer (prison_architect_*.sh), a ZIP containing it,"
+                        + " or a ZIP of the installed game folder with " + C.files.GAME_BIN + ".");
 
             // Base game (the one carrying the game binary) first, so its root files land before DLC.
             installers.sort((a, b) -> Boolean.compare(!installerHasBinary(a), !installerHasBinary(b)));
