@@ -277,20 +277,19 @@ En la nube: %2$s
     <string name="gog_item_game">JUEGO · %1$s</string>
     <string name="nav_wiki">Wiki</string>
 
-    <!-- Import / export screen (DataTransferFragment) -->
-    <string name="nav_data_transfer">Importar / exportar</string>
+    <!-- Import / export screen (TransferFragment) -->
+    <string name="transfer_title">Importar / exportar</string>
     <string name="transfer_instance">Instancia</string>
-    <string name="transfer_import">Importar…</string>
-    <string name="transfer_export">Exportar…</string>
-    <string name="choose_instance_needed">Primero elige una instancia</string>
-    <string name="saves_transfer_title">Partidas</string>
-    <string name="saves_transfer_hint">Tus prisiones en un zip: expórtalas como copia o para llevarlas a otro dispositivo. Importar acepta un zip exportado desde PriDroid o un zip de archivos .prison del PC. Las partidas con el mismo nombre en esta instancia se reemplazan.</string>
+    <string name="transfer_import">Importar</string>
+    <string name="transfer_export">Exportar</string>
+    <string name="transfer_saves">Partidas</string>
+    <string name="transfer_saves_hint">Tus prisiones en un zip: expórtalas como copia o para llevarlas a otro dispositivo. Importar acepta un zip exportado desde PriDroid o un zip de archivos .prison del PC. Las partidas con el mismo nombre en esta instancia se reemplazan.</string>
     <string name="saves_transfer_import_confirm">¿Importar %1$s en las partidas de %2$s? Las partidas con el mismo nombre se reemplazan.</string>
-    <string name="settings_transfer_title">Ajustes del juego</string>
-    <string name="settings_transfer_hint">Los ajustes propios de Prison Architect (preferences.txt y settings.txt) en un zip. Importar reemplaza los ajustes del juego de esta instancia.</string>
+    <string name="transfer_settings">Ajustes del juego</string>
+    <string name="transfer_settings_hint">Los ajustes propios de Prison Architect (preferences.txt y settings.txt) en un zip. Importar reemplaza los ajustes del juego de esta instancia.</string>
     <string name="settings_transfer_import_confirm">¿Importar %1$s en los ajustes del juego de %2$s? Los ajustes actuales se reemplazan.</string>
-    <string name="controls_transfer_title">Controles en pantalla</string>
-    <string name="controls_transfer_hint">El diseño de los controles en pantalla de esta instancia como archivo .json, para conservarlo o compartirlo. Importar reemplaza el diseño.</string>
+    <string name="transfer_controls">Controles en pantalla</string>
+    <string name="transfer_controls_hint">El diseño de los controles en pantalla de esta instancia como archivo .json, para conservarlo o compartirlo. Importar reemplaza el diseño.</string>
     <string name="controls_transfer_import_confirm">¿Reemplazar los controles en pantalla de %2$s con %1$s?</string>
     <string name="transfer_exported">Exportado: %1$s (%2$d KB)</string>
     <string name="transfer_export_failed">Error al exportar: %1$s</string>
@@ -300,6 +299,24 @@ En la nube: %2$s
     <string name="controls_exported">Diseño de controles exportado</string>
     <string name="controls_imported">Diseño de controles importado en %1$s. Reinicia el juego para usarlo.</string>
     <string name="controls_import_failed">Error al importar: %1$s</string>
+    <string name="transfer_mods">Mods</string>
+    <string name="transfer_mods_hint">Importar: un .zip de mod (una carpeta con manifest.txt) o un instalador de DLC de GOG en un zip, que se instala en esta instancia. Un mod con la misma carpeta se sustituye.</string>
+    <string name="transfer_device">Para todo el teléfono</string>
+    <string name="transfer_device_hint">El controlador Vulkan propio es del teléfono, no de una instancia.</string>
+    <string name="transfer_driver_button">Controlador propio</string>
+
+    <!-- Bottom bar, Import / export and Projects screens (2026-11, as in ValDroid, Zomdroid and RimDroid) -->
+    <string name="bottom_nav_home">Inicio</string>
+    <string name="bottom_nav_game">Juego</string>
+    <string name="bottom_nav_mods">Mods</string>
+    <string name="bottom_nav_transfer">Importar</string>
+    <string name="bottom_nav_projects">Proyectos</string>
+    <string name="projects_title">Otros proyectos</string>
+    <string name="projects_reddit_hint">Novedades de todos mis proyectos</string>
+    <string name="projects_download">Descargar</string>
+    <string name="projects_page">Página</string>
+    <string name="projects_latest_version">Última versión: %1$s</string>
+    <string name="projects_here">Estás aquí</string>
 
     <!-- Report a bug screen (BugReportFragment) -->
     <string name="bug_report_pick_instance">¿De qué juego es este informe?</string>

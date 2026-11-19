@@ -38,6 +38,10 @@ public class LauncherActivity extends AppCompatActivity {
     private ActivityLauncherBinding binding;
     private NavController navController;
     private AppBarConfiguration appBarConfiguration;
+    /** The screens of the bottom bar (menu_bottom_nav.xml); the bar is shown on these only. */
+    private static final int[] BOTTOM_NAV_DESTINATIONS = {
+            R.id.launcher_fragment, R.id.gog_login_fragment, R.id.download_fragment,
+            R.id.transfer_fragment, R.id.projects_fragment};
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     private final ActivityResultLauncher<String[]> modZipPicker =
@@ -60,13 +64,25 @@ public class LauncherActivity extends AppCompatActivity {
 
         setSupportActionBar(binding.appbar);
 
-        appBarConfiguration = new AppBarConfiguration.Builder(R.id.launcher_fragment)
+        // The bottom bar's screens are top level: the drawer button, not a back arrow.
+        appBarConfiguration = new AppBarConfiguration.Builder(BOTTOM_NAV_DESTINATIONS)
                 .setOpenableLayout(binding.drawerLayout)
                 .build();
 
         navController = Navigation.findNavController(this, R.id.nav_host_fragment);
         NavigationUI.setupActionBarWithNavController(this, navController, appBarConfiguration);
         NavigationUI.setupWithNavController(binding.launcherNv, navController);
+        NavigationUI.setupWithNavController(binding.bottomNav, navController);
+        // The activity's root already pads for the system bars; Material's bottom bar would add the
+        // navigation bar height a second time (a gap under it with 3-button navigation).
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.bottomNav, (v, insets) -> insets);
+        // The bottom bar only on its own screens (as in ValDroid, Zomdroid and RimDroid): elsewhere it
+        // would eat height.
+        navController.addOnDestinationChangedListener((c, dest, args) -> {
+            boolean main = false;
+            for (int d : BOTTOM_NAV_DESTINATIONS) if (d == dest.getId()) main = true;
+            binding.bottomNav.setVisibility(main ? View.VISIBLE : View.GONE);
+        });
         // Refresh the toolbar menu on navigation so the "+" (add instance) shows only on the main screen.
         navController.addOnDestinationChangedListener((c, dest, args) -> invalidateOptionsMenu());
 
@@ -75,9 +91,6 @@ public class LauncherActivity extends AppCompatActivity {
             int id = item.getItemId();
             if (id == R.id.action_settings) {
                 navController.navigate(R.id.action_app_settings);   // global app settings (theme); per-instance is via the card gear
-                return true;
-            } else if (id == R.id.action_download_mods) {
-                navController.navigate(R.id.action_download_mods); // anonymous Prison Architect Workshop
                 return true;
             } else if (id == R.id.action_download_game) {
                 navController.navigate(R.id.action_download_game);
@@ -92,12 +105,6 @@ public class LauncherActivity extends AppCompatActivity {
                 return true;
             } else if (id == R.id.action_custom_driver) {
                 navController.navigate(R.id.action_open_custom_driver);   // device-global custom Vulkan driver import
-                return true;
-            } else if (id == R.id.action_gog_login) {
-                navController.navigate(R.id.action_gog_login);   // GOG sign-in (WebView) — see GogAuth
-                return true;
-            } else if (id == R.id.action_data_transfer) {
-                navController.navigate(R.id.action_open_data_transfer);   // every import / export, one screen
                 return true;
             } else if (id == R.id.action_bug_report) {
                 navController.navigate(R.id.action_open_bug_report);   // by email or to a file, one screen
@@ -226,6 +233,7 @@ public class LauncherActivity extends AppCompatActivity {
         if (destinationId == R.id.gog_login_fragment)       return "gog";
         if (destinationId == R.id.download_fragment)        return "mods";
         if (destinationId == R.id.install_content_fragment) return "mods";
+        if (destinationId == R.id.transfer_fragment)        return "saves";
         if (destinationId == R.id.settings_fragment
                 || destinationId == R.id.driver_fragment)   return "renderers";
         return "quick-start";   // the main screen, app settings, and any screen added later

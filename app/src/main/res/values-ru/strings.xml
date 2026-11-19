@@ -287,20 +287,19 @@
     <string name="gog_item_game">ИГРА · %1$s</string>
     <string name="nav_wiki">Вики</string>
 
-    <!-- Import / export screen (DataTransferFragment) -->
-    <string name="nav_data_transfer">Импорт / экспорт</string>
+    <!-- Import / export screen (TransferFragment) -->
+    <string name="transfer_title">Импорт / экспорт</string>
     <string name="transfer_instance">Инстанс</string>
-    <string name="transfer_import">Импортировать…</string>
-    <string name="transfer_export">Экспортировать…</string>
-    <string name="choose_instance_needed">Сначала выберите инстанс</string>
-    <string name="saves_transfer_title">Сейвы</string>
-    <string name="saves_transfer_hint">Ваши тюрьмы в zip: экспорт — на всякий случай или чтобы перенести на другое устройство. Импорт принимает zip, экспортированный из PriDroid, или zip с файлами .prison с ПК. Сейвы с такими же именами в этом инстансе заменяются.</string>
+    <string name="transfer_import">Импорт</string>
+    <string name="transfer_export">Экспорт</string>
+    <string name="transfer_saves">Сейвы</string>
+    <string name="transfer_saves_hint">Ваши тюрьмы в zip: экспорт — на всякий случай или чтобы перенести на другое устройство. Импорт принимает zip, экспортированный из PriDroid, или zip с файлами .prison с ПК. Сейвы с такими же именами в этом инстансе заменяются.</string>
     <string name="saves_transfer_import_confirm">Импортировать %1$s в сейвы инстанса %2$s? Сейвы с такими же именами будут заменены.</string>
-    <string name="settings_transfer_title">Настройки игры</string>
-    <string name="settings_transfer_hint">Собственные настройки Prison Architect (preferences.txt и settings.txt) в zip. Импорт заменяет настройки игры этого инстанса.</string>
+    <string name="transfer_settings">Настройки игры</string>
+    <string name="transfer_settings_hint">Собственные настройки Prison Architect (preferences.txt и settings.txt) в zip. Импорт заменяет настройки игры этого инстанса.</string>
     <string name="settings_transfer_import_confirm">Импортировать %1$s в настройки игры инстанса %2$s? Текущие настройки будут заменены.</string>
-    <string name="controls_transfer_title">Экранные кнопки</string>
-    <string name="controls_transfer_hint">Раскладка экранных кнопок этого инстанса в файле .json — на память или поделиться. Импорт заменяет раскладку.</string>
+    <string name="transfer_controls">Экранные кнопки</string>
+    <string name="transfer_controls_hint">Раскладка экранных кнопок этого инстанса в файле .json — на память или поделиться. Импорт заменяет раскладку.</string>
     <string name="controls_transfer_import_confirm">Заменить экранные кнопки инстанса %2$s на %1$s?</string>
     <string name="transfer_exported">Экспортировано: %1$s (%2$d КБ)</string>
     <string name="transfer_export_failed">Не удалось экспортировать: %1$s</string>
@@ -310,6 +309,24 @@
     <string name="controls_exported">Раскладка управления экспортирована</string>
     <string name="controls_imported">Раскладка управления импортирована в %1$s. Перезапустите игру, чтобы она применилась.</string>
     <string name="controls_import_failed">Не удалось импортировать: %1$s</string>
+    <string name="transfer_mods">Моды</string>
+    <string name="transfer_mods_hint">Импорт: .zip с модом (папка с manifest.txt) или запакованный в zip установщик DLC из GOG, ставится в этот инстанс. Мод с такой же папкой заменяется.</string>
+    <string name="transfer_device">Для всего телефона</string>
+    <string name="transfer_device_hint">Свой драйвер Vulkan относится к телефону, а не к инстансу.</string>
+    <string name="transfer_driver_button">Свой драйвер</string>
+
+    <!-- Bottom bar, Import / export and Projects screens (2026-11, as in ValDroid, Zomdroid and RimDroid) -->
+    <string name="bottom_nav_home">Главная</string>
+    <string name="bottom_nav_game">Игра</string>
+    <string name="bottom_nav_mods">Моды</string>
+    <string name="bottom_nav_transfer">Импорт</string>
+    <string name="bottom_nav_projects">Проекты</string>
+    <string name="projects_title">Другие проекты</string>
+    <string name="projects_reddit_hint">Новости всех моих проектов</string>
+    <string name="projects_download">Скачать</string>
+    <string name="projects_page">Страница</string>
+    <string name="projects_latest_version">Последняя версия: %1$s</string>
+    <string name="projects_here">Вы здесь</string>
 
     <!-- Report a bug screen (BugReportFragment) -->
     <string name="bug_report_pick_instance">О какой игре этот отчёт?</string>

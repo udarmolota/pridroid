@@ -17,31 +17,17 @@
             android:title="@string/nav_install_content" />
     </group>
 
-    <!-- 2) Getting content onto the phone: the player's own GOG library, and the anonymous Prison
-         Architect Workshop downloader. Steam game/DLC downloads and Steam Cloud stay hidden:
-         PriDroid uses the user's DRM-free game install and local saves. -->
-    <group android:id="@+id/group_steam" android:checkableBehavior="none">
-        <item
-            android:id="@+id/action_gog_login"
-            android:icon="@drawable/ic_gog"
-            android:title="@string/nav_gog_login" />
-        <item
-            android:id="@+id/action_download_mods"
-            android:icon="@drawable/mt_icon_mods"
-            android:title="@string/nav_download_mods" />
-    </group>
+    <!-- 2) Getting content onto the phone (the player's own GOG library, the anonymous Workshop
+         downloader) is the bottom bar's Game and Mods tabs; rows here only duplicated them. -->
 
-    <!-- 3) Settings + data transfer: every import / export (saves, game settings, controls layout)
-         is one screen (DataTransferFragment), not six rows that each asked for the instance. -->
+
+    <!-- 3) Settings. Every import and export is one screen (TransferFragment), reached from the
+         bottom bar's Import tab only. -->
     <group android:id="@+id/group_data" android:checkableBehavior="none">
         <item
             android:id="@+id/action_settings"
             android:icon="@drawable/mt_icon_settings"
             android:title="@string/nav_settings" />
-        <item
-            android:id="@+id/action_data_transfer"
-            android:icon="@drawable/mt_icon_folder_open"
-            android:title="@string/nav_data_transfer" />
     </group>
 
     <!-- 4) Diagnostics -->
