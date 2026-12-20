@@ -55,7 +55,11 @@
     <li><a href="#renderers">Renderizadores y controladores</a></li>
     <li><a href="#picture">Imagen, tamaño del texto y fluidez</a></li>
     <li><a href="#controls">Controles</a></li>
-    <li><a href="#saves">Partidas, ajustes y la pestaña Importar</a></li>
+    <li><a href="#saves">Partidas, ajustes y la pestaña Importar</a>
+        <ol>
+            <li><a href="#cloud-saves">Partidas en Steam Cloud</a></li>
+        </ol>
+    </li>
     <li><a href="#compat-mode">Modo de compatibilidad</a></li>
     <li><a href="#performance">Cómo obtener el mejor rendimiento</a></li>
     <li><a href="#known-issues">Problemas conocidos</a></li>
@@ -100,8 +104,8 @@
 
     <h3 id="steam">1. Desde Steam, dentro de la app</h3>
     <p>
-        Barra inferior &rarr; <b>Juego</b>. Es la pantalla de Steam, con tres pestañas:
-        <b>Juego</b>, <b>DLC</b> y <b>Mods</b>.
+        Barra inferior &rarr; <b>Juego</b>. Es la pantalla de Steam, con cuatro pestañas:
+        <b>Juego</b>, <b>DLC</b>, <b>Mods</b> y <b>Nube</b> (ver <a href="#cloud-saves">Partidas en Steam Cloud</a>).
     </p>
     <p>
         El inicio de sesión se aprueba en la app <b>Steam Mobile</b>, así que ahí Steam Guard tiene
@@ -388,6 +392,27 @@
         <li><b>Para todo el teléfono</b>: el <b>Controlador propio</b>, que es del teléfono, no de
             una instancia.</li>
     </ul>
+    <h3 id="cloud-saves">Partidas en Steam Cloud</h3>
+    <p>
+        Si tienes el juego en Steam, las partidas que Prison Architect guarda en Steam Cloud pasan
+        entre tu PC y el teléfono: barra inferior &rarr; <b>Juego</b> &rarr; <b>Nube</b>. Elige la
+        instancia &mdash; de Steam o de GOG, da igual &mdash; y luego:
+    </p>
+    <ul>
+        <li><b>Descargar todo en la instancia</b> trae todas las partidas de la nube, prisiones y
+            campañas. Si ya hay una partida con el mismo nombre y distinto contenido, se pregunta
+            una sola vez: <b>Reemplazar todos</b>, <b>Conservar ambas</b> u <b>Omitirlos</b>.</li>
+        <li><b>Subir todo a la nube</b> envía todas las partidas de la instancia a Steam Cloud. Si la
+            nube tiene otra partida con el mismo nombre, se pregunta una sola vez: <b>Sobrescribir
+            en la nube</b>, <b>Subir solo los nuevos</b> o cancelar. Después, Steam en el PC cargará
+            esas versiones.</li>
+    </ul>
+    <p>
+        Ambos botones toman todas las partidas a la vez y omiten las que no cambiaron. Nunca se
+        borra nada, ni en el teléfono ni en la nube. Mantén el juego cerrado en el PC mientras
+        subes.
+    </p>
+
     <p>
         <b>Una advertencia.</b> Android borra los datos de una app cuando se instala con una clave
         de firma distinta. Si cambias entre compilaciones de distintas fuentes, todo &mdash;

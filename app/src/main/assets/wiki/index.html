@@ -55,7 +55,11 @@
     <li><a href="#renderers">Renderers and drivers</a></li>
     <li><a href="#picture">Picture, text size and frame rate</a></li>
     <li><a href="#controls">Controls</a></li>
-    <li><a href="#saves">Saves, settings and the Import tab</a></li>
+    <li><a href="#saves">Saves, settings and the Import tab</a>
+        <ol>
+            <li><a href="#cloud-saves">Steam Cloud saves</a></li>
+        </ol>
+    </li>
     <li><a href="#compat-mode">Compatibility mode</a></li>
     <li><a href="#performance">Getting the best performance</a></li>
     <li><a href="#known-issues">Known issues</a></li>
@@ -97,8 +101,8 @@
 
     <h3 id="steam">1. From Steam, in the app</h3>
     <p>
-        Bottom bar &rarr; <b>Game</b>. This is the Steam screen, with three tabs: <b>Game</b>,
-        <b>DLC</b> and <b>Mods</b>.
+        Bottom bar &rarr; <b>Game</b>. This is the Steam screen, with four tabs: <b>Game</b>,
+        <b>DLC</b>, <b>Mods</b> and <b>Cloud</b> (see <a href="#cloud-saves">Steam Cloud saves</a>).
     </p>
     <p>
         You approve the sign-in in the <b>Steam Mobile</b> app, so Steam Guard must be on there.
@@ -371,6 +375,27 @@
         <li><b>For the whole phone</b>: the <b>Custom driver</b>, which belongs to the phone, not to
             an instance.</li>
     </ul>
+    <h3 id="cloud-saves">Steam Cloud saves</h3>
+    <p>
+        If you own the game on Steam, the saves Prison Architect keeps in Steam Cloud travel between
+        your PC and the phone: bottom bar &rarr; <b>Game</b> &rarr; <b>Cloud</b>. Pick the instance
+        &mdash; a Steam or a GOG one, it makes no difference &mdash; then:
+    </p>
+    <ul>
+        <li><b>Download all to instance</b> brings every cloud save into it, prisons and
+            campaigns. If a save with the same name but different content is already there, you are
+            asked once: <b>Replace all</b>, <b>Keep both</b> or <b>Skip them</b>.</li>
+        <li><b>Upload all to cloud</b> sends every save of the instance to Steam Cloud. If the cloud
+            holds a different save with the same name, you are asked once: <b>Overwrite in
+            cloud</b>, <b>Upload only new</b> or cancel. Steam on the PC then loads these
+            versions.</li>
+    </ul>
+    <p>
+        Both buttons take all saves at once and skip the ones that have not changed. Nothing is ever
+        deleted, neither on the phone nor in the cloud. Keep the game closed on the PC while you
+        upload.
+    </p>
+
     <p>
         <b>One warning.</b> Android deletes an app's data when it is installed with a different
         signing key. If you switch between builds from different sources, everything &mdash;
