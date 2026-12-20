@@ -50,23 +50,15 @@ public class GameLauncher {
         return sb.toString().trim();
     }
 
-    /** Active mods in load order, parsed from the instance's Config/ModsConfig.xml. Logged in the launch
-     *  config (pridroid.log) so we have the mod set + ORDER even when the game crashes DURING mod load
-     *  (RimWorld's own mod-list log is lost to such a crash — exactly the case that hides mod/Harmony bugs).
-     *  Reveals at a glance: is our Harmony present, is it FIRST, how many mods, wrong order. */
-    private static String readActiveMods(GameInstance gi) {
+    /** The mods installed for this instance: the folders in .Prison Architect/mods, sorted. Logged in the
+     *  launch config (pridroid.log) so a report shows the mod set even when the game dies while loading
+     *  them. Prison Architect keeps no active-mods list of its own to read (RimWorld's ModsConfig.xml
+     *  has no counterpart here); every folder there is a mod the game scans at start. */
+    private static String readInstalledMods(GameInstance gi) {
         try {
-            java.io.File cfg = new java.io.File(gi.getUserDataDir(), "Config/ModsConfig.xml");
-            if (!cfg.isFile()) return "(ModsConfig.xml not found — run the game once)";
-            StringBuilder x = new StringBuilder();
-            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(cfg))) {
-                String line;
-                while ((line = r.readLine()) != null) x.append(line).append('\n');
-            }
-            String s = x.toString();
-            int a = s.indexOf("<activeMods>"), b = s.indexOf("</activeMods>");
-            if (a < 0 || b < 0) return "(no <activeMods> block)";
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("<li>([^<]+)</li>").matcher(s.substring(a, b));
+            java.io.File[] dirs = new java.io.File(gi.getUserDataDir(), "mods").listFiles(java.io.File::isDirectory);
+            if (dirs == null || dirs.length == 0) return "(none)";
+            java.util.Arrays.sort(dirs, (x, y) -> x.getName().compareToIgnoreCase(y.getName()));
             StringBuilder sb = new StringBuilder();
             int i = 1;
             for (java.io.File d : dirs) sb.append("\n                  ").append(i++).append(". ").append(d.getName());
@@ -122,7 +114,7 @@ public class GameLauncher {
             + "box64         : DYNAREC=" + (interp ? "0" : "1")
                 + " STRONGMEM=1 BIGBLOCK=2 SAFEFLAGS=1 WEAKBARRIER=" + (s.isCompatibilityMode() ? "2 X87DOUBLE=1 MAXCPU=1" : "1") + "\n"
             + "extra env     : " + envFieldReport(s) + "\n"
-            + "active mods   : " + readActiveMods(gi) + "\n"
+            + "mods          : " + readInstalledMods(gi) + "\n"
             + "(GL_RENDERER / GL_VERSION appear below once GL initialises)\n"
             + "==============================";
     }
@@ -281,6 +273,14 @@ public class GameLauncher {
      */
     private static void applySteamStub(GameInstance gameInstance) throws ErrnoException {
         String stub = gameInstance.getSteamStubPath();
+        if (stub != null) {
+            Os.setenv("BOX64_LD_PRELOAD", stub, true);
+            postLog("Steam build: libsteam_api stand-in preloaded");
+        } else {
+            Os.unsetenv("BOX64_LD_PRELOAD");
+        }
+    }
+
     /**
      * Steam build: tell the libsteam_api stand-in which DLC the account owns (PRIDROID_STEAM_DLC,
      * comma-separated app ids; read from the licences at the last Steam sign-in, SteamOwnedDlc).
@@ -297,14 +297,6 @@ public class GameLauncher {
         String dlc = ctx != null ? SteamOwnedDlc.envValue(ctx, gameInstance.settings().getDisabledDlc()) : "";
         Os.setenv("PRIDROID_STEAM_DLC", dlc, true);
         postLog("Steam build: owned DLC " + (dlc.isEmpty() ? "(none known — sign in on the Steam tab)" : dlc));
-    }
-
-        if (stub != null) {
-            Os.setenv("BOX64_LD_PRELOAD", stub, true);
-            postLog("Steam build: libsteam_api stand-in preloaded");
-        } else {
-            Os.unsetenv("BOX64_LD_PRELOAD");
-        }
     }
 
     public static void launch(GameInstance gameInstance) throws ErrnoException {
@@ -462,9 +454,6 @@ public class GameLauncher {
         
         // Unity writes Player.log here
         Os.setenv("HOME", gameInstance.getGamePath(), true);
-        // Only here, not at the second applySteamStub below: that one runs after the instance's own
-        // env vars, and a PRIDROID_STEAM_DLC typed there must win.
-        applySteamDlc(gameInstance);
         Os.setenv("XDG_CONFIG_HOME", gameInstance.getGamePath(), true);
         // (CJK text is handled by the standalone "PriDroid CJK Font" mod — a runtime font swap that keeps
         // resources.assets untouched — not by the launcher. The old /usr/share/fonts OS-font redirect was
@@ -473,6 +462,9 @@ public class GameLauncher {
         // Library path for box64 to find x86_64 .so files
         Os.setenv("BOX64_LD_LIBRARY_PATH", gameInstance.getLdLibraryPathForEmulation(), true);
         applySteamStub(gameInstance);
+        // Only here, not at the second applySteamStub below: that one runs after the instance's own
+        // env vars, and a PRIDROID_STEAM_DLC typed there must win.
+        applySteamDlc(gameInstance);
 
         // Renderer-specific env vars
         // Read the instance's renderer choice (normalised above: ZINK_ZFA or MOBILEGLUES). This
