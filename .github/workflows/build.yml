@@ -65,10 +65,39 @@ jobs:
           path: app/build/outputs/apk/debug/pridroid-debug-${{ steps.app_version.outputs.name }}.apk
           retention-days: 30
 
-      - name: Build Release APK (unsigned)
+      - name: Build Release APK
         run: ./gradlew assembleRelease
         env:
           ANDROID_NDK_HOME: ${{ env.NDK_HOME }}
+
+      # Gradle signs the release with a debug key; re-sign it with the author's release key, the
+      # one all her launchers share (as in ValDroid). The build fails rather than ship an APK with
+      # any other signer: a missing secret or a wrong key must never reach a release.
+      - name: Sign Release APK
+        if: github.event_name != 'pull_request'
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 || secrets.SIGNING_KEY_BASE }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          RELEASE_CERT_SHA256: f85a437a5090fb84b9eb2a4cbff5abc07e4d3ba2d5c4be0259636f3a624ed2c6
+        run: |
+          if [ -z "$SIGNING_KEY_BASE64" ]; then
+            echo "::error::The release signing key is missing (secret SIGNING_KEY_BASE64)."
+            exit 1
+          fi
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          KEY="$RUNNER_TEMP/release.p12"
+          echo "$SIGNING_KEY_BASE64" | base64 -d > "$KEY"
+          APK="app/build/outputs/apk/release/pridroid-release-${{ steps.app_version.outputs.name }}.apk"
+          "$BT/apksigner" sign --ks "$KEY" --ks-type PKCS12 --ks-key-alias "$SIGNING_KEY_ALIAS" \
+            --ks-pass env:SIGNING_STORE_PASSWORD --key-pass env:SIGNING_KEY_PASSWORD "$APK"
+          rm -f "$KEY"
+          "$BT/apksigner" verify --print-certs "$APK" | tee "$RUNNER_TEMP/certs.txt"
+          if ! grep -qi "SHA-256 digest: $RELEASE_CERT_SHA256" "$RUNNER_TEMP/certs.txt"; then
+            echo "::error::The release APK is not signed with the release key."
+            exit 1
+          fi
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4

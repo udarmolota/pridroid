@@ -48,8 +48,9 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            // Test-cycle convenience: debug-signed release so adb install -r replaces the
-            // debug build without wiping app data. Real distribution re-signs anyway.
+            // Debug-signed here, so a local release build installs over a debug one without wiping
+            // app data. Releases are re-signed with the author's release key in CI (build.yml,
+            // "Sign Release APK"), which also checks the certificate.
             signingConfig signingConfigs.debug
         }
         debug {

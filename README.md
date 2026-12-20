@@ -5,18 +5,36 @@ Linux x86_64 build of [Prison Architect](https://www.gog.com/game/prison_archite
 Android devices, with GPU rendering, touch controls, DLC and Workshop mods.
 
 > [!NOTE]
-> PriDroid ships no game files and distributes none — you bring your own copy: the
-> **GOG (DRM-free) Linux build**. You can sign in to GOG from inside the app and download the
-> installer straight to your phone, or copy one over yourself.
->
-> The **Steam build is not supported**: it needs a Steam ownership-verification layer we have not
-> built yet. It is on the roadmap.
+> PriDroid ships no game files and distributes none — you bring your own copy, from either store:
+> - **Steam**: sign in inside the app and download the Steam version straight to your phone. Steam
+>   only hands the game to an account that owns it, and the DLC your account owns are unlocked.
+> - **GOG**: the DRM-free Linux build. Sign in to GOG inside the app and download the installer, or
+>   copy one over yourself.
 
 > [!WARNING]
-> **This is a pre-release — earlier than beta.** It runs well on the devices we have; yours may
-> surprise us. Bug reports from the in-app menu are genuinely useful and genuinely read.
+> **PriDroid is in beta.** It runs well on the devices we have; yours may surprise us. Bug reports
+> from the in-app menu are genuinely useful and genuinely read.
 
 Not developed by or affiliated with Paradox Interactive or Introversion Software.
+
+## Download only from GitHub
+
+> [!CAUTION]
+> Launchers like this one turn up on APK sites, repacked. In a repack the code can be changed, and
+> nobody tells you how. This matters most for your **Steam login**: the real PriDroid sends your
+> password only to Steam and never stores it. Repacked launchers are not supported.
+
+Get PriDroid only from the [Releases page](https://github.com/udarmolota/pridroid/releases). Since
+0.1.5 it is signed with my own key. Certificate fingerprint (SHA-256):
+
+```
+F8:5A:43:7A:50:90:FB:84:B9:EB:2A:4C:BF:F5:AB:C0:7E:4D:3B:A2:D5:C4:BE:02:59:63:6F:3A:62:4E:D2:C6
+```
+
+You can check it in apps like MT Manager or App Manager. From 0.1.5 on, the real PriDroid installs
+over itself as an update: if Android refuses to update your copy with the one from GitHub, your copy
+is not the original. (Versions before 0.1.5 were signed differently, so 0.1.5 itself needs the old
+version uninstalled first — back up your saves before that.)
 
 ## Features
 
@@ -28,13 +46,18 @@ Not developed by or affiliated with Paradox Interactive or Introversion Software
 - ✔️ **Two renderers**, switchable per instance — **Zink** (OpenGL → Vulkan) and
   [**NG-GL4ES**](https://github.com/udarmolota/NG-GL4ES/tree/zomdroid-base-june16)
   (OpenGL → OpenGL ES, no Vulkan at all)
-- ✔️ **GOG DLC** — install your own alongside the game; their modes appear in the new-prison settings
-- ✔️ **Free Steam Workshop mods**, downloaded by the launcher itself
-- ✔️ **Editable on-screen touch controls** — move / resize / opacity, buttons bound to any key or
-  mouse action, plus a gamepad button-mapping screen
+- ✔️ **The Steam version, downloaded in the app** — sign-in is approved in the Steam Mobile app (Steam Guard on)
+- ✔️ **DLC** — on Steam, the ones your account owns are unlocked and can be switched per instance;
+  on GOG, install your own alongside the game
+- ✔️ **Steam Workshop** — browse the game's Workshop in the app and download mods in one go; no
+  Steam account needed for mods
+- ✔️ **Steam Cloud saves** — download them into any instance, or upload an instance's saves
+- ✔️ **Editable on-screen touch controls** with icons — move / resize / opacity, buttons bound to
+  any key or mouse action, plus a gamepad button-mapping screen; drag the map with two fingers
 - ✔️ **Multiple instances** — each install is a card with its own settings
-- ✔️ **Render resolution, FPS counter and frame cap**
-- ✔️ **Save / settings / control-layout import & export**, and one-tap bug reports
+- ✔️ **Render resolution, frame cap, and an in-game display** — an FPS counter or a full bar with
+  GPU/CPU load, memory, power, temperature and an FPS graph
+- ✔️ **Save / settings / control-layout import & export** on one screen, and one-tap bug reports
 - ✔️ Haptics, night mode, and Russian, Spanish and Portuguese translations
 
 ## Project status & what to expect
@@ -60,7 +83,7 @@ We would rather set expectations honestly than overpromise.
 - **Android 11 or newer**, ARM64
 - **6 GB RAM or more** (a guideline, not a measured floor)
 - Room for the game plus its converted archives — budget roughly **twice the installer size**
-- **Your own copy of the game**: the GOG DRM-free Linux build
+- **Your own copy of the game**: on Steam, or the GOG DRM-free Linux build
 
 ## If it does not start
 
