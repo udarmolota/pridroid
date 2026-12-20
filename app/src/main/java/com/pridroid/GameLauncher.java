@@ -274,6 +274,21 @@ public class GameLauncher {
         }
     }
 
+    /**
+     * Steam build: preload our libsteam_api.so stand-in so SteamAPI_Init() succeeds without a
+     * Steam client (see GameInstance.getSteamStubPath). Cleared for every other build, so a GOG
+     * launch after a Steam one in the same process never inherits it.
+     */
+    private static void applySteamStub(GameInstance gameInstance) throws ErrnoException {
+        String stub = gameInstance.getSteamStubPath();
+        if (stub != null) {
+            Os.setenv("BOX64_LD_PRELOAD", stub, true);
+            postLog("Steam build: libsteam_api stand-in preloaded");
+        } else {
+            Os.unsetenv("BOX64_LD_PRELOAD");
+        }
+    }
+
     public static void launch(GameInstance gameInstance) throws ErrnoException {
 
         // PriDroid currently has one proven graphics route: the ZFA compatibility profile used by
@@ -436,6 +451,7 @@ public class GameLauncher {
 
         // Library path for box64 to find x86_64 .so files
         Os.setenv("BOX64_LD_LIBRARY_PATH", gameInstance.getLdLibraryPathForEmulation(), true);
+        applySteamStub(gameInstance);
 
         // Renderer-specific env vars
         // Read the instance's renderer choice (normalised above: ZINK_ZFA or MOBILEGLUES). This
@@ -1020,6 +1036,7 @@ public class GameLauncher {
         initPriDroidWindow();
         // Passing libraries x86_64 path before start
         Os.setenv("BOX64_LD_LIBRARY_PATH", gameInstance.getLdLibraryPathForEmulation(), true);
+        applySteamStub(gameInstance);
 
         if (USE_STANDALONE_EXEC) {
             // EXEC PATH (Milestone 1): run box64+RimWorld as a FRESH exec'd process

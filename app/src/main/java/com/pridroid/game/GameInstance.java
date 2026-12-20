@@ -31,6 +31,20 @@ public class GameInstance {
     }
 
     /**
+     * The libsteam_api.so stand-in for the Steam build, or null for any other build (GOG has no
+     * libsteam_api.so). The Steam build quits when SteamAPI_Init() finds no Steam client; the
+     * stand-in (files/gamefix/libsteam_api.so, built from tools/steam-stub-x86_64) plays one.
+     * It has to be PRELOADED (BOX64_LD_PRELOAD): putting its directory first in the search path
+     * is not enough, because the binary's RPATH ($ORIGIN/lib64) wins and box64 would load the
+     * game's own copy. The game's files stay untouched.
+     */
+    public String getSteamStubPath() {
+        File stub = new File(AppStorage.requireSingleton().getHomePath(), "gamefix/libsteam_api.so");
+        File own = new File(getGamePath(), C.files.GAME_LIB_DIR + "/libsteam_api.so");
+        return stub.isFile() && own.isFile() ? stub.getAbsolutePath() : null;
+    }
+
+    /**
      * x86_64 library search path for box64 (BOX64_LD_LIBRARY_PATH).
      * Contains ONLY x86_64 libraries — game libs and Linux system libs.
      * ARM64 renderer libs do NOT belong here.

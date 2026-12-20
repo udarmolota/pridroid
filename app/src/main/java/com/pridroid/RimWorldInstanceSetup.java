@@ -52,9 +52,11 @@ public final class RimWorldInstanceSetup {
         }
     }
 
-    /** Copy bundled game-fix reference files (assets/gamefix/*) into files/gamefix/. The mechanism
-     *  is kept from PriDroid (payload currently empty for Prison Architect); ".pack" entries are
-     *  gzip-wrapped guest ELFs, stored compressed so AGP's 16 KB-alignment check cannot see them. */
+    /** Copy bundled game-fix files (assets/gamefix/*) into files/gamefix/. For Prison Architect that
+     *  is the Steam build's libsteam_api.so stand-in (tools/steam-stub-x86_64; see
+     *  GameInstance.getLdLibraryPathForEmulation). ".pack" entries are gzip-wrapped guest ELFs,
+     *  stored compressed so AGP's 16 KB-alignment check cannot see them. A plain entry is rewritten
+     *  whenever its content differs, not only its size: a rebuilt stub can keep the same length. */
     public static void ensureGameFixAssets(android.content.Context ctx) {
         try {
             File dir = new File(ctx.getFilesDir(), GAMEFIX_DIR);
@@ -67,12 +69,17 @@ public final class RimWorldInstanceSetup {
                 String outName = gz ? name.substring(0, name.length() - 5) : name;
                 File out = new File(dir, outName);
                 try (java.io.InputStream raw = am.open(GAMEFIX_DIR + "/" + name)) {
-                    if (!gz && out.isFile() && out.length() == raw.available()) continue;
                     java.io.InputStream in = gz ? new java.util.zip.GZIPInputStream(raw) : raw;
+                    java.io.ByteArrayOutputStream want = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[1 << 16];
+                    int n;
+                    while ((n = in.read(buf)) != -1) want.write(buf, 0, n);
+                    byte[] bytes = want.toByteArray();
+                    if (out.isFile() && out.length() == bytes.length
+                            && java.util.Arrays.equals(java.nio.file.Files.readAllBytes(out.toPath()), bytes))
+                        continue;
                     try (java.io.FileOutputStream os = new java.io.FileOutputStream(out)) {
-                        byte[] buf = new byte[1 << 16];
-                        int n;
-                        while ((n = in.read(buf)) != -1) os.write(buf, 0, n);
+                        os.write(bytes);
                     }
                     Log.i(TAG, "gamefix asset extracted: " + outName + " (" + out.length() + " bytes)");
                 }
