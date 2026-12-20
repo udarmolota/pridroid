@@ -313,7 +313,11 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
                             } else { lastW = w; lastH = h; stableSince = 0; }
                             Thread.sleep(50);
                         }
-                        GameLauncher.launch(gi);
+                        // No launch window here: with playtime on, the remembered Steam sign-in
+                        // if there is one, otherwise without Steam.
+                        boolean playtime = LauncherPreferences.requireSingleton().isSteamPlaytime();
+                        GameLauncher.launchWithSteam(gi, playtime,
+                                playtime ? SteamLogin.saved(getApplicationContext()) : null);
                     }
                     catch (Throwable t) { android.util.Log.e("PriDroid", "autolaunch failed", t); }
                 }, "rd-autolaunch").start();

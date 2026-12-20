@@ -25,6 +25,12 @@
             android:id="@+id/action_gog_login"
             android:icon="@drawable/ic_gog"
             android:title="@string/nav_gog_login" />
+        <!-- Online & achievements (OnlineFragment, as ValDroid): "Count playtime on Steam" and the
+             Steam achievements of a Steam instance. Always shown; viewing needs no sign-in. -->
+        <item
+            android:id="@+id/action_online"
+            android:icon="@drawable/ic_trophy"
+            android:title="@string/nav_multiplayer" />
     </group>
 
 

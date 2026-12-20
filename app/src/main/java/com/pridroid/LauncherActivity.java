@@ -106,6 +106,9 @@ public class LauncherActivity extends AppCompatActivity {
             } else if (id == R.id.action_custom_driver) {
                 navController.navigate(R.id.action_open_custom_driver);   // device-global custom Vulkan driver import
                 return true;
+            } else if (id == R.id.action_online) {
+                navController.navigate(R.id.action_open_online);   // Steam playtime + achievements, no sign-in to view
+                return true;
             } else if (id == R.id.action_bug_report) {
                 navController.navigate(R.id.action_open_bug_report);   // by email or to a file, one screen
                 return true;

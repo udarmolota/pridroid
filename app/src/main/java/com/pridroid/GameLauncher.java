@@ -299,6 +299,55 @@ public class GameLauncher {
         postLog("Steam build: owned DLC " + (dlc.isEmpty() ? "(none known — sign in on the Steam tab)" : dlc));
     }
 
+    /**
+     * Steam build: where our libsteam_api stand-in keeps the achievements and stats
+     * (PRIDROID_STEAM_STATS, SteamStatsSync's file format), and, when a remembered Steam sign-in has
+     * told us, the account's SteamID64 (PRIDROID_STEAM_ID) and persona name (PRIDROID_STEAM_PERSONA).
+     * Unknown values stay unset. Everything is cleared for every other build. The values themselves
+     * are never logged.
+     */
+    private static void applySteamStats(GameInstance gameInstance) throws ErrnoException {
+        if (gameInstance.getSteamStubPath() == null) {
+            Os.unsetenv("PRIDROID_STEAM_STATS");
+            Os.unsetenv("PRIDROID_STEAM_ID");
+            Os.unsetenv("PRIDROID_STEAM_PERSONA");
+            return;
+        }
+        android.content.Context ctx = PriDroidApplication.APP;
+        Os.setenv("PRIDROID_STEAM_STATS", SteamStatsSync.statsFile(gameInstance).getAbsolutePath(), true);
+        String id = SteamGameSession.steamId(ctx);
+        String persona = SteamGameSession.persona(ctx);
+        if (id != null) Os.setenv("PRIDROID_STEAM_ID", id, true); else Os.unsetenv("PRIDROID_STEAM_ID");
+        if (persona != null) Os.setenv("PRIDROID_STEAM_PERSONA", persona, true); else Os.unsetenv("PRIDROID_STEAM_PERSONA");
+        postLog("Steam build: achievements kept on the phone" + (id != null ? ", account known" : ""));
+    }
+
+    /**
+     * {@link #launch} wrapped in the Steam session (SteamGameSession). {@code playtime} is "Count
+     * playtime on Steam" as the launch saw it:
+     * <ul>
+     *   <li>on, {@code login} set: "with Steam" - playtime and the achievements sync around the
+     *       game. The session waits a few seconds at most before the game starts and never stops it
+     *       from starting;</li>
+     *   <li>on, {@code login} null: "without Steam" - no Steam at all this launch. A Steam instance
+     *       still keeps its unlocks in the stats file; they go out at the next Steam launch or
+     *       "Sync now";</li>
+     *   <li>off: no session while the game runs; afterwards a Steam instance syncs once with the
+     *       remembered sign-in, if there is one.</li>
+     * </ul>
+     */
+    public static void launchWithSteam(GameInstance gameInstance, boolean playtime, SteamLogin login)
+            throws ErrnoException {
+        SteamGameSession steam = SteamGameSession.begin(PriDroidApplication.APP, gameInstance,
+                playtime ? login : null);
+        try {
+            launch(gameInstance);
+        } finally {
+            SteamGameSession.gameEnded(steam);
+            if (!playtime) SteamGameSession.syncAfterGame(PriDroidApplication.APP, gameInstance);
+        }
+    }
+
     public static void launch(GameInstance gameInstance) throws ErrnoException {
 
         // PriDroid currently has one proven graphics route: the ZFA compatibility profile used by
@@ -465,6 +514,7 @@ public class GameLauncher {
         // Only here, not at the second applySteamStub below: that one runs after the instance's own
         // env vars, and a PRIDROID_STEAM_DLC typed there must win.
         applySteamDlc(gameInstance);
+        applySteamStats(gameInstance);
 
         // Renderer-specific env vars
         // Read the instance's renderer choice (normalised above: ZINK_ZFA or MOBILEGLUES). This

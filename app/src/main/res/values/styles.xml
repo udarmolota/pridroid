@@ -111,4 +111,22 @@
     <style name="PriDroid.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:textColor">?attr/colorPrimary</item>
     </style>
+
+    <!-- The Steam launch windows (SteamPlaytimeLaunch): real filled buttons instead of text links,
+         as in ValDroid. -->
+    <style name="ThemeOverlay.PriDroid.Dialog.Buttons">
+        <item name="buttonBarPositiveButtonStyle">@style/PriDroid.Dialog.Button.Filled</item>
+        <item name="buttonBarNegativeButtonStyle">@style/PriDroid.Dialog.Button.Filled</item>
+        <item name="buttonBarNeutralButtonStyle">@style/PriDroid.Dialog.Button.Filled</item>
+    </style>
+
+    <style name="PriDroid.Dialog.Button.Filled" parent="Widget.Material3.Button">
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:layout_marginEnd">4dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
 </resources>

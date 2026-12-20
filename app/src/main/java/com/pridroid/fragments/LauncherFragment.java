@@ -70,10 +70,22 @@ public class LauncherFragment extends Fragment {
         return inflater.inflate(R.layout.fragment_launcher, container, false);
     }
 
+    /** A copy not signed with the release key (a repack): says so in red at the top, with a link to
+     *  the original on GitHub. As in KenshiDroid. */
+    private void showRepackWarning(View view) {
+        if (!com.pridroid.ReportInfo.isRepacked(requireContext())) return;
+        TextView warning = view.findViewById(R.id.tv_not_original);
+        String url = getString(R.string.url_github_releases);
+        warning.setText(getString(R.string.not_original_warning) + "\n" + getString(R.string.not_original_link, url));
+        warning.setVisibility(View.VISIBLE);
+        warning.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))));
+    }
+
     @Override
     public void onViewCreated(View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        showRepackWarning(view);
         rvInstances        = view.findViewById(R.id.rv_instances);
         emptyCard          = view.findViewById(R.id.launcher_empty_card);
         // The empty-state card: the Steam download (the bottom bar's Game tab, selected through the
@@ -328,6 +340,12 @@ public class LauncherFragment extends Fragment {
                     .show();
             return;
         }
+        // "Count playtime on Steam" on and no remembered sign-in: the Steam sign-in window first.
+        SteamPlaytimeLaunch.start(this, (playtime, login) -> startGame(gi, playtime, login));
+    }
+
+    /** Opens the game screen and starts the game, with or without Steam (GameLauncher.launchWithSteam). */
+    private void startGame(GameInstance gi, boolean playtime, com.pridroid.SteamLogin login) {
         LauncherPreferences.requireSingleton().setLastInstanceName(gi.getName());
         clearLog();
 
@@ -337,7 +355,7 @@ public class LauncherFragment extends Fragment {
 
         new Thread(() -> {
             try {
-                GameLauncher.launch(gi);
+                GameLauncher.launchWithSteam(gi, playtime, login);
             } catch (ErrnoException e) {
                 Log.e(TAG, "Launch failed", e);
                 appendLog("ERROR: " + e.getMessage());

@@ -195,6 +195,27 @@ public final class ReportInfo {
             line(sb, "installer", "unavailable: " + t);
         }
         line(sb, "signature", signature(ctx));
+        line(sb, "signed by", isReleaseSigned(ctx) ? "release key" : BuildConfig.DEBUG ? "debug build" : "OTHER key (not the original)");
+    }
+
+    /** SHA-256 of the author's release certificate, shared by all her launchers (see README). */
+    private static final String RELEASE_CERT_SHA256 =
+            "f85a437a5090fb84b9eb2a4cbff5abc07e4d3ba2d5c4be0259636f3a624ed2c6";
+
+    /** True when the installed APK is signed with the release key. */
+    static boolean isReleaseSigned(Context ctx) {
+        return signature(ctx).contains("sha256 " + RELEASE_CERT_SHA256);
+    }
+
+    /**
+     * True when this copy is not the original: a release build signed with any other key, i.e. a
+     * repack from an APK site (as in KenshiDroid). Debug builds, the developer's own test builds,
+     * never count; nor does an unreadable signature.
+     */
+    public static boolean isRepacked(Context ctx) {
+        if (BuildConfig.DEBUG) return false;
+        String s = signature(ctx);
+        return s.contains("sha256 ") && !s.contains("sha256 " + RELEASE_CERT_SHA256);
     }
 
     /**

@@ -325,7 +325,7 @@
     <string name="bug_report_preparing">Preparando el informe…</string>
     <!-- "What's new" (LauncherFragment.maybeShowReleaseNotes) -->
     <string name="release_notes_title">Novedades de v%1$s</string>
-    <string name="release_notes_body">– Panel de rendimiento\nAjustes → Fluidez → Información en el juego: Desactivado, Solo FPS o Panel de información.\n\n– Iconos en los botones en pantalla\nLos clics, las velocidades 1–3, girar, pausa, menú, teclado y mostrar/ocultar controles ahora tienen imágenes en lugar de letras. Las distribuciones que ya guardaste también las reciben; los botones que renombraste conservan tu texto.\n\n– Una sola pantalla para importar y exportar\n\n– Reportar un error ahora tiene su propia pantalla\n\n– Renderizador NG-GL4ES actualizado, con correcciones y mejoras de velocidad de Zomdroid</string>
+    <string name="release_notes_body">– Prison Architect desde Steam\nBarra inferior → Juego: inicia sesión en Steam (apruébalo en Steam Mobile) y descarga el juego en el teléfono.\n\n– Tus DLC, desbloqueados\nLos DLC de tu cuenta de Steam se activan solos. Puedes desactivar cualquiera por instancia en la pestaña DLC.\n\n– Steam Workshop\nExplora el Workshop del juego y descarga mods de una vez.\n\n– Partidas en Steam Cloud\nDescarga tus partidas de la nube en cualquier instancia o sube las de una instancia.\n\n– Tiempo de juego y logros en Steam\nMenú lateral → Online y logros.\n\n– Mueve el mapa con dos dedos\n\n– Barra inferior\nInicio, Juego, Steam Workshop, Importar y Proyectos.</string>
     <!-- Steam screen (bottom bar → Game): sign-in, the game download, owned DLC -->
     <string name="steam_title">Steam</string>
     <string name="steam_login_note">Inicia sesión en Steam para descargar el juego y desbloquear los DLC que tienes. Aprueba el inicio de sesión en la app Steam Mobile (Steam Guard debe estar activado). Con «Recordar», en este teléfono solo se guarda un token de sesión cifrado, nunca tu contraseña.</string>
@@ -387,4 +387,36 @@
     <string name="steam_dlc_not_owned">%1$s — no lo tienes</string>
     <string name="steam_dlc_no_instance">Aún no hay ninguna instancia de Steam. Los DLC son de la versión de Steam del juego: descárgala primero en la pestaña Juego.</string>
     <string name="steam_dlc_go_game">Ir a Juego</string>
+    <!-- Online & achievements: Steam playtime and achievements (OnlineFragment, SteamPlaytimeLaunch, SteamGameSession) -->
+    <string name="nav_multiplayer">Online y logros</string>
+    <string name="card_steam_playtime">Tiempo de juego en Steam</string>
+    <string name="steam_playtime_label">Contar el tiempo de juego en Steam</string>
+    <string name="steam_playtime_hint">Al iniciar el juego, PriDroid inicia sesión en Steam primero: con el inicio de sesión recordado, o te pide tus datos. Mientras el juego está abierto, Steam cuenta las horas de Prison Architect y los logros se sincronizan. La ventana de inicio de sesión siempre permite jugar sin Steam. Una copia de GOG cuenta si la cuenta tiene el juego. No juegues a Prison Architect en un PC con la misma cuenta a la vez: Steam conserva solo una de las dos sesiones.</string>
+    <string name="steam_playtime_signin_title">Inicio de sesión de Steam</string>
+    <string name="steam_playtime_play_with">Jugar con Steam</string>
+    <string name="steam_playtime_ask">¿Contar en Steam el tiempo de juego y los logros de esta sesión?</string>
+    <string name="steam_playtime_play_without">Jugar sin Steam</string>
+    <string name="steam_playtime_step_connect">Conectando con Steam…</string>
+    <string name="steam_playtime_step_approve">Confirma el inicio de sesión en la app Steam Mobile…</string>
+    <string name="steam_playtime_failed">No se pudo iniciar sesión en Steam: %1$s</string>
+    <string name="steam_playtime_keepalive">Iniciando sesión en Steam</string>
+    <string name="steam_required">Obligatorio</string>
+    <string name="card_steam_achievements">Logros de Steam</string>
+    <string name="steam_achievements_summary">Desbloqueados: %1$d de %2$d</string>
+    <string name="steam_achievements_updated">actualizado %1$s</string>
+    <string name="steam_achievements_pending">Por enviar: %1$d</string>
+    <string name="steam_achievements_never">La lista aparece tras la primera sincronización con Steam: cuando una partida termina con la sesión de Steam iniciada, o con «Sincronizar ahora».</string>
+    <string name="steam_achievements_waiting">por enviar</string>
+    <string name="steam_achievements_sent">Steam: %1$d logros nuevos enviados</string>
+    <string name="steam_achievements_failed">No se pudieron enviar los logros: %1$s</string>
+    <string name="steam_achievements_sync_now">Sincronizar ahora</string>
+    <string name="steam_achievements_syncing">Sincronizando con Steam…</string>
+    <string name="steam_achievements_synced">Sincronizado con Steam.</string>
+    <string name="steam_achievements_need_signin">Para sincronizar, inicia sesión en la pantalla de Steam con «Recordar el inicio de sesión de Steam» marcado.</string>
+    <string name="steam_achievements_game_running">El juego está en marcha: la sincronización se hará al cerrarlo.</string>
+    <string name="steam_achievements_no_instance">Aún no hay ninguna instancia de Steam. Los logros son de la versión de Steam del juego: descárgala primero en la pestaña Juego.</string>
+    <string name="steam_achievements_choose">Elige la instancia arriba.</string>
+    <!-- Not signed with the release key: a repack (LauncherFragment.showRepackWarning). -->
+    <string name="not_original_warning">Este PriDroid está firmado con una clave ajena: no es el original.</string>
+    <string name="not_original_link">Descarga el original desde GitHub: %1$s</string>
 </resources>

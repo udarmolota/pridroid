@@ -334,7 +334,7 @@
     <string name="bug_report_preparing">Готовлю отчёт…</string>
     <!-- "What's new" (LauncherFragment.maybeShowReleaseNotes) -->
     <string name="release_notes_title">Что нового в v%1$s</string>
-    <string name="release_notes_body">– Инфо-панель производительности\nНастройки → Частота кадров → Показ в игре: Выкл, Только FPS или Инфо-панель.\n\n– Иконки на экранных кнопках\nНа кликах, скоростях 1–3, повороте, паузе, меню, клавиатуре и кнопке скрытия управления теперь картинки вместо букв. Сохранённые раскладки тоже их получат; кнопки, которые вы переименовали, сохранят ваш текст.\n\n– Один экран для импорта и экспорта\n\n– «Сообщить об ошибке» теперь отдельный экран\n\n– Обновлённый рендерер NG-GL4ES с исправлениями и ускорениями из Zomdroid</string>
+    <string name="release_notes_body">– Prison Architect из Steam\nНижняя панель → Игра: войдите в Steam (подтвердите в Steam Mobile) и скачайте игру прямо на телефон.\n\n– Ваши DLC открыты\nDLC с вашего аккаунта Steam включаются сами. Любое можно выключить для инстанса во вкладке DLC.\n\n– Steam Workshop\nЛистайте Workshop игры и скачивайте моды разом.\n\n– Облачные сейвы Steam\nСкачивайте сейвы из облака в любой инстанс или загружайте сейвы инстанса в облако.\n\n– Время игры и достижения в Steam\nБоковое меню → Онлайн и достижения.\n\n– Карта двигается двумя пальцами\n\n– Нижняя панель\nГлавная, Игра, Steam Workshop, Импорт и Проекты.</string>
     <!-- Steam screen (bottom bar → Game): sign-in, the game download, owned DLC -->
     <string name="steam_title">Steam</string>
     <string name="steam_login_note">Войдите в Steam, чтобы скачать игру и открыть купленные DLC. Подтвердите вход в приложении Steam Mobile (Steam Guard должен быть включён). С отметкой «Запомнить» на телефоне хранится только зашифрованный токен входа, пароль не сохраняется.</string>
@@ -396,4 +396,36 @@
     <string name="steam_dlc_not_owned">%1$s — нет на аккаунте</string>
     <string name="steam_dlc_no_instance">Steam-инстанса пока нет. DLC относятся к Steam-версии игры: сначала скачайте её на вкладке «Игра».</string>
     <string name="steam_dlc_go_game">К вкладке «Игра»</string>
+    <!-- Online & achievements: Steam playtime and achievements (OnlineFragment, SteamPlaytimeLaunch, SteamGameSession) -->
+    <string name="nav_multiplayer">Онлайн и достижения</string>
+    <string name="card_steam_playtime">Время игры в Steam</string>
+    <string name="steam_playtime_label">Засчитывать время игры в Steam</string>
+    <string name="steam_playtime_hint">При запуске игры PriDroid сначала входит в Steam: по запомненному входу или спрашивает логин. Пока игра запущена, Steam считает часы Prison Architect, а достижения синхронизируются. В окне входа всегда можно выбрать игру без Steam. Копия из GOG засчитывается, если игра есть на аккаунте. Не играйте в Prison Architect на ПК с того же аккаунта одновременно: Steam оставит только один из двух сеансов.</string>
+    <string name="steam_playtime_signin_title">Вход в Steam</string>
+    <string name="steam_playtime_play_with">Играть со Steam</string>
+    <string name="steam_playtime_ask">Засчитать время и достижения этой игры в Steam?</string>
+    <string name="steam_playtime_play_without">Играть без Steam</string>
+    <string name="steam_playtime_step_connect">Подключение к Steam…</string>
+    <string name="steam_playtime_step_approve">Подтвердите вход в приложении Steam Mobile…</string>
+    <string name="steam_playtime_failed">Не удалось войти в Steam: %1$s</string>
+    <string name="steam_playtime_keepalive">Вход в Steam</string>
+    <string name="steam_required">Обязательно</string>
+    <string name="card_steam_achievements">Достижения Steam</string>
+    <string name="steam_achievements_summary">Открыто: %1$d из %2$d</string>
+    <string name="steam_achievements_updated">обновлено %1$s</string>
+    <string name="steam_achievements_pending">Ждут отправки: %1$d</string>
+    <string name="steam_achievements_never">Список появится после первой синхронизации со Steam: когда игра закроется при входе в Steam или по кнопке «Синхронизировать».</string>
+    <string name="steam_achievements_waiting">ждёт отправки</string>
+    <string name="steam_achievements_sent">Steam: отправлено новых достижений: %1$d</string>
+    <string name="steam_achievements_failed">Не удалось отправить достижения: %1$s</string>
+    <string name="steam_achievements_sync_now">Синхронизировать</string>
+    <string name="steam_achievements_syncing">Синхронизация со Steam…</string>
+    <string name="steam_achievements_synced">Синхронизировано со Steam.</string>
+    <string name="steam_achievements_need_signin">Для синхронизации войдите в Steam на экране Steam с галочкой «Запомнить вход в Steam».</string>
+    <string name="steam_achievements_game_running">Игра запущена: синхронизация пройдёт, когда она закроется.</string>
+    <string name="steam_achievements_no_instance">Steam-инстанса пока нет. Достижения есть у Steam-версии игры: сначала скачайте её на вкладке «Игра».</string>
+    <string name="steam_achievements_choose">Выберите инстанс выше.</string>
+    <!-- Not signed with the release key: a repack (LauncherFragment.showRepackWarning). -->
+    <string name="not_original_warning">Этот PriDroid подписан чужой подписью — это не оригинал.</string>
+    <string name="not_original_link">Скачайте оригинал с GitHub: %1$s</string>
 </resources>

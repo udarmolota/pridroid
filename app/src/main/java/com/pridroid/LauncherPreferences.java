@@ -324,4 +324,16 @@ public class LauncherPreferences {
     public void setHapticFeedback(boolean v) {
         prefs.edit().putBoolean("haptic", v).apply();
     }
+
+    // --- "Count playtime on Steam" (Online & achievements; fragments/SteamPlaytimeLaunch,
+    //     SteamGameSession). Default OFF, as in RimDroid: when on, every Play asks for a Steam
+    //     sign-in unless one is remembered. ---
+
+    public boolean isSteamPlaytime() {
+        return prefs.getBoolean("steam_playtime", false);
+    }
+
+    public void setSteamPlaytime(boolean v) {
+        prefs.edit().putBoolean("steam_playtime", v).apply();
+    }
 }

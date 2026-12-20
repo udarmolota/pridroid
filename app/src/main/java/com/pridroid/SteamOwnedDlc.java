@@ -48,6 +48,8 @@ public final class SteamOwnedDlc {
     private static final String PREFS = "steam_owned_dlc";
     private static final String KEY_IDS = "app_ids";          // comma-separated, ALL order
     private static final String KEY_CHECKED = "checked_at";   // ms since epoch; 0 = never
+    /** Whether the account owns the game itself (app 233450): Steam playtime for GOG instances. */
+    private static final String KEY_GAME = "game_owned";       // absent = not known yet
 
     private SteamOwnedDlc() {}
 
@@ -70,6 +72,7 @@ public final class SteamOwnedDlc {
         }
         prefs(context).edit()
                 .putString(KEY_IDS, sb.toString())
+                .putBoolean(KEY_GAME, ownedAppIds.contains(SteamDownloadSpike.APP_ID))
                 .putLong(KEY_CHECKED, System.currentTimeMillis())
                 .apply();
     }
@@ -85,6 +88,15 @@ public final class SteamOwnedDlc {
             } catch (NumberFormatException ignored) { }
         }
         return out;
+    }
+
+    /**
+     * Whether the account owns Prison Architect itself, as read at the last sign-in that listed the
+     * licences; null when no sign-in has read it yet (lists saved before this was kept included).
+     */
+    public static Boolean gameOwned(Context context) {
+        SharedPreferences p = prefs(context);
+        return p.contains(KEY_GAME) ? p.getBoolean(KEY_GAME, false) : null;
     }
 
     /** When the list was last read from Steam (ms since epoch), or 0 if no sign-in has read it yet. */
