@@ -161,8 +161,7 @@ public class SettingsFragment extends Fragment {
         btnSteamDl.setVisibility(View.GONE);
         tvSteamDlStatus.setVisibility(View.GONE);
 
-        // (Steam Cloud saves moved out of debug into its own screen: drawer -> "Steam Cloud saves"
-        //  = CloudSavesFragment. The old debug spike button here was removed.)
+        // (Steam Cloud saves live on the Steam screen's Cloud tab: SteamFragment + SteamCloudSaves.)
 
         // "Upload your custom driver" link (under the driver picker) → the device-global import screen.
         View tvUpload = view.findViewById(R.id.tv_upload_driver);

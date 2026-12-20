@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The bottom bar's Game tab: one Steam page, as in RimDroid's download screen. The shared Steam
-     sign-in on top, then Game / DLC / Mods. Every Steam job (sign-in, game download, Workshop mods)
-     shares one progress bar and log (SteamDownloadState). -->
+     sign-in on top, then Game / DLC / Mods / Cloud. Every Steam job (sign-in, game download, Workshop
+     mods, Steam Cloud) shares one progress bar and log (SteamDownloadState). -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -13,7 +13,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Game / DLC / Mods selector -->
+        <!-- Game / DLC / Mods / Cloud selector -->
         <com.google.android.material.button.MaterialButtonToggleGroup
             android:id="@+id/toggle_steam_tab"
             android:layout_width="match_parent"
@@ -45,9 +45,17 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/download_tab_mods" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_tab_cloud"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/download_tab_cloud" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
-        <!-- ============ shared Steam account (Game + DLC; Workshop mods need no account) ============ -->
+        <!-- ===== shared Steam account (Game, DLC, Cloud; Workshop mods need no account) ===== -->
         <LinearLayout
             android:id="@+id/block_steam_account"
             android:layout_width="match_parent"
@@ -264,6 +272,63 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/download_mods_start" />
+        </LinearLayout>
+
+        <!-- ============ CLOUD (Steam Cloud saves: read-only list, download all, upload all) ============ -->
+        <LinearLayout
+            android:id="@+id/section_cloud"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/AppTheme.CardHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:text="@string/cloud_saves_title" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="@string/cloud_saves_hint"
+                android:textAppearance="?attr/textAppearanceBodySmall" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/cloud_saves_instance"
+                android:textAppearance="?attr/textAppearanceLabelMedium" />
+
+            <Spinner
+                android:id="@+id/sp_cloud_instance"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="@string/cloud_sync_note"
+                android:textAppearance="?attr/textAppearanceBodySmall" />
+
+            <Button
+                android:id="@+id/btn_cloud_download"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/cloud_download" />
+
+            <Button
+                android:id="@+id/btn_cloud_upload"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/cloud_upload" />
         </LinearLayout>
 
         <!-- ============ shared progress + console log ============ -->

@@ -13,9 +13,9 @@ import java.util.concurrent.CompletableFuture;
  * the user leave the download screen and come back without losing the log or the "still downloading"
  * state — and gives a single place to cancel the running download.
  *
- * It is the {@link SteamDownloadSpike.Listener} (game + DLC) AND {@link SteamAnonModDownloader.Listener}
- * (anonymous mods) passed to the downloaders, so all their callbacks land here first, then forward to
- * the attached view.
+ * It is the {@link SteamDownloadSpike.Listener} (game + DLC, and {@link SteamCloudSaves}) AND
+ * {@link SteamAnonModDownloader.Listener} (anonymous mods) passed to the downloaders, so all their
+ * callbacks land here first, then forward to the attached view.
  */
 public final class SteamDownloadState
         implements SteamDownloadSpike.Listener, SteamAnonModDownloader.Listener {
@@ -30,6 +30,11 @@ public final class SteamDownloadState
         void onPercent(int percent, boolean indeterminate);
         void onFinished(String message);
         CompletableFuture<String> requestSteamGuardCode(boolean previousWrong, String email);
+        /**
+         * The one Steam Cloud upload question ({@link SteamCloudSaves.Question}): these files differ
+         * from their cloud copies. Complete {@code answer} with a SteamCloudSaves.PUSH_* value.
+         */
+        void askCloudOverwrite(java.util.List<String> names, CompletableFuture<Integer> answer);
     }
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -47,6 +52,9 @@ public final class SteamDownloadState
     private String pendingFinishedMessage;
     /** Driver selection is applied by the worker; the UI only consumes this result for its dialog. */
     private GpuDriverAdvisor.Result pendingDriverResult;
+    /** The open cloud upload question: kept until answered, so a screen that comes back asks again. */
+    private java.util.List<String> cloudQuestionNames;
+    private CompletableFuture<Integer> cloudQuestion;
 
     public boolean isDownloading() { return downloading; }
     public boolean isCancelling() { return cancelling; }
@@ -72,12 +80,16 @@ public final class SteamDownloadState
         main.post(() -> { if (view != null) view.onLog(getLog()); });
         Cancellable c = active;
         if (c != null) c.cancel();
+        CompletableFuture<Integer> q;
+        synchronized (this) { q = cloudQuestion; }
+        if (q != null) q.complete(SteamCloudSaves.PUSH_CANCEL);
     }
 
     /** Called on the main thread by the fragment when it (re)appears or goes away. */
     public synchronized void setView(View v) {
         this.view = v;
         if (pendingFinishedMessage != null) main.post(this::deliverPendingFinished);
+        if (cloudQuestion != null) main.post(this::deliverCloudQuestion);
     }
     public synchronized void clearView(View v) { if (this.view == v) this.view = null; }
 
@@ -156,6 +168,35 @@ public final class SteamDownloadState
         View v = this.view;
         if (v != null) return v.requestSteamGuardCode(previousWrong, email);
         return CompletableFuture.completedFuture("");
+    }
+
+    /** {@link SteamCloudSaves.Question} for a cloud upload: asked on the attached screen, now or when it is back. */
+    public CompletableFuture<Integer> askCloudOverwrite(java.util.List<String> names) {
+        CompletableFuture<Integer> answer = new CompletableFuture<>();
+        synchronized (this) {
+            cloudQuestionNames = names;
+            cloudQuestion = answer;
+        }
+        answer.whenComplete((r, t) -> {
+            synchronized (this) {
+                if (cloudQuestion == answer) { cloudQuestion = null; cloudQuestionNames = null; }
+            }
+        });
+        main.post(this::deliverCloudQuestion);
+        return answer;
+    }
+
+    private void deliverCloudQuestion() {
+        final View target;
+        final java.util.List<String> names;
+        final CompletableFuture<Integer> answer;
+        synchronized (this) {
+            target = view;
+            names = cloudQuestionNames;
+            answer = cloudQuestion;
+        }
+        if (target == null || answer == null || answer.isDone()) return;
+        target.askCloudOverwrite(names, answer);
     }
 
     public static boolean isError(String m) {
