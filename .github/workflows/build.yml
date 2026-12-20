@@ -73,6 +73,10 @@ jobs:
       # Gradle signs the release with a debug key; re-sign it with the author's release key, the
       # one all her launchers share (as in ValDroid). The build fails rather than ship an APK with
       # any other signer: a missing secret or a wrong key must never reach a release.
+      #
+      # Releases up to 0.1.4 were signed with the AOSP test key (a40da80a...). The lineage in
+      # tools/signing (AOSP test key -> release key, the same one ValDroid ships) rotates the key
+      # with APK Signature Scheme v3, so a new release installs over an old one and keeps its data.
       - name: Sign Release APK
         if: github.event_name != 'pull_request'
         env:
@@ -91,9 +95,11 @@ jobs:
           echo "$SIGNING_KEY_BASE64" | base64 -d > "$KEY"
           APK="app/build/outputs/apk/release/pridroid-release-${{ steps.app_version.outputs.name }}.apk"
           "$BT/apksigner" sign --ks "$KEY" --ks-type PKCS12 --ks-key-alias "$SIGNING_KEY_ALIAS" \
-            --ks-pass env:SIGNING_STORE_PASSWORD --key-pass env:SIGNING_KEY_PASSWORD "$APK"
+            --ks-pass env:SIGNING_STORE_PASSWORD --key-pass env:SIGNING_KEY_PASSWORD \
+            --lineage tools/signing/pridroid.lineage --rotation-min-sdk-version 28 \
+            --v1-signing-enabled false --v2-signing-enabled false --v3-signing-enabled true "$APK"
           rm -f "$KEY"
-          "$BT/apksigner" verify --print-certs "$APK" | tee "$RUNNER_TEMP/certs.txt"
+          "$BT/apksigner" verify --print-certs -v --min-sdk-version 30 "$APK" | tee "$RUNNER_TEMP/certs.txt"
           if ! grep -qi "SHA-256 digest: $RELEASE_CERT_SHA256" "$RUNNER_TEMP/certs.txt"; then
             echo "::error::The release APK is not signed with the release key."
             exit 1

@@ -31,10 +31,10 @@ Get PriDroid only from the [Releases page](https://github.com/udarmolota/pridroi
 F8:5A:43:7A:50:90:FB:84:B9:EB:2A:4C:BF:F5:AB:C0:7E:4D:3B:A2:D5:C4:BE:02:59:63:6F:3A:62:4E:D2:C6
 ```
 
-You can check it in apps like MT Manager or App Manager. From 0.1.5 on, the real PriDroid installs
-over itself as an update: if Android refuses to update your copy with the one from GitHub, your copy
-is not the original. (Versions before 0.1.5 were signed differently, so 0.1.5 itself needs the old
-version uninstalled first — back up your saves before that.)
+You can check it in apps like MT Manager or App Manager. The real PriDroid installs over itself as
+an update, including over the earlier releases signed with the old key (the new key carries a
+signed rotation from it): if Android refuses to update your copy with the one from GitHub, your
+copy is not the original.
 
 ## Features
 
