@@ -285,21 +285,24 @@ public class SteamFragment extends Fragment implements SteamDownloadState.View {
 
         List<String> names = new ArrayList<>();
         for (GameInstance gi : steam) names.add(gi.getName());
-        // The instance picked before, else the last played if it is a Steam build, else the first.
-        if (dlcInstance == null || !names.contains(dlcInstance)) {
-            String last = LauncherPreferences.requireSingleton().getLastInstanceName();
-            dlcInstance = names.contains(last) ? last : names.get(0);
-        }
+        // One Steam instance: it is the only choice, so it is chosen. Several: nothing is chosen until
+        // the player picks one (a "choose" row on top), so no switch ever lands on the wrong install.
+        boolean prompt = names.size() > 1;
+        if (dlcInstance != null && !names.contains(dlcInstance)) dlcInstance = null;
+        if (!prompt) dlcInstance = names.get(0);
+        List<String> shown = new ArrayList<>();
+        if (prompt) shown.add(getString(R.string.choose_instance_prompt));
+        shown.addAll(names);
         ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
-                android.R.layout.simple_spinner_item, names);
+                android.R.layout.simple_spinner_item, shown);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spDlcInstance.setOnItemSelectedListener(null);
         spDlcInstance.setAdapter(adapter);
-        spDlcInstance.setSelection(names.indexOf(dlcInstance), false);
+        spDlcInstance.setSelection(dlcInstance == null ? 0 : shown.indexOf(dlcInstance), false);
         spDlcInstance.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
-                String picked = names.get(pos);
-                if (picked.equals(dlcInstance)) return;
+                String picked = prompt && pos == 0 ? null : shown.get(pos);
+                if (java.util.Objects.equals(picked, dlcInstance)) return;
                 dlcInstance = picked;
                 fillDlcRows();
             }
@@ -308,10 +311,12 @@ public class SteamFragment extends Fragment implements SteamDownloadState.View {
         fillDlcRows();
     }
 
-    /** One row per DLC: a switch for an owned one, a greyed name for the rest. */
+    /** One row per DLC: a switch for an owned one, a greyed name for the rest. None until an
+     *  instance is chosen. */
     private void fillDlcRows() {
-        if (llDlcList == null || dlcInstance == null) return;
+        if (llDlcList == null) return;
         llDlcList.removeAllViews();
+        if (dlcInstance == null) return;
         Set<Integer> owned = SteamOwnedDlc.owned(appCtx);
         InstanceSettings settings = new GameInstance(dlcInstance).settings();
         Set<Integer> off = settings.getDisabledDlc();
@@ -346,6 +351,7 @@ public class SteamFragment extends Fragment implements SteamDownloadState.View {
         if (login == null) return;
         SteamDownloadState st = SteamDownloadState.get();
         SteamDownloadSpike job = SteamDownloadSpike.signIn(appCtx, login, st);
+        if (dlcInstance == null) return;
         st.begin(appCtx, null);
         st.setActive(job);
         beginUi();

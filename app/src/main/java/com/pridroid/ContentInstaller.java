@@ -69,6 +69,10 @@ public final class ContentInstaller {
         box.addView(label(act, "Install into instance"));
         final Spinner spInst = new Spinner(act);
         List<String> names = new ArrayList<>();
+        // One instance: selected. Several: a "choose" row on top and nothing selected, so content is
+        // never installed into an install the player did not pick.
+        final boolean chooseRow = instances.size() > 1;
+        if (chooseRow) names.add(act.getString(R.string.choose_instance_prompt));
         for (GameInstance gi : instances) names.add(gi.getName());
         spInst.setAdapter(adapter(act, names));
         box.addView(spInst);
@@ -93,7 +97,12 @@ public final class ContentInstaller {
                 .setView(box)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Install", (d, w) -> {
-                    GameInstance inst = instances.get(spInst.getSelectedItemPosition());
+                    int idx = spInst.getSelectedItemPosition() - (chooseRow ? 1 : 0);
+                    if (idx < 0 || idx >= instances.size()) {
+                        Toast.makeText(act, R.string.choose_instance_first, Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    GameInstance inst = instances.get(idx);
                     boolean intoData = rg.getCheckedRadioButtonId() == 2;
                     install(act, zipUri, inst, intoData);
                 })

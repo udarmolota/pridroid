@@ -61,6 +61,7 @@ public class TransferFragment extends Fragment {
     private static final String[] JSON_TYPES = {"application/json", "text/plain", "application/octet-stream"};
 
     private Spinner spInstance;
+    private boolean hasChooseRow;   // several instances: row 0 is "choose an instance", not one
     private final List<GameInstance> instances = new ArrayList<>();
     /** What the open system picker is for; kept across a recreation of this screen. */
     private int pending = NONE;
@@ -100,14 +101,14 @@ public class TransferFragment extends Fragment {
         instances.addAll(GameInstanceManager.requireSingleton().getInstances());
         List<String> names = new ArrayList<>();
         if (instances.isEmpty()) names.add(getString(R.string.no_instances));
+        // One instance: it is selected. Several: a "choose" row on top and nothing selected, so an
+        // import never lands in an install the player did not pick (current() skips the row).
+        hasChooseRow = instances.size() > 1;
+        if (hasChooseRow) names.add(getString(R.string.choose_instance_prompt));
         for (GameInstance gi : instances) names.add(gi.getName());
         ArrayAdapter<String> a = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, names);
         a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spInstance.setAdapter(a);
-        // The instance played last is the likely one; the name stays in view at the top of the screen.
-        String last = LauncherPreferences.requireSingleton().getLastInstanceName();
-        for (int i = 0; i < instances.size(); i++)
-            if (instances.get(i).getName().equals(last)) spInstance.setSelection(i);
 
         v.findViewById(R.id.btn_transfer_saves_import).setOnClickListener(b -> startImport(SAVES));
         v.findViewById(R.id.btn_transfer_saves_export).setOnClickListener(b -> startExport(SAVES));
@@ -129,14 +130,16 @@ public class TransferFragment extends Fragment {
 
     @Nullable
     private GameInstance current() {
-        int i = spInstance == null ? -1 : spInstance.getSelectedItemPosition();
+        int i = spInstance == null ? -1 : spInstance.getSelectedItemPosition() - (hasChooseRow ? 1 : 0);
         return (i >= 0 && i < instances.size()) ? instances.get(i) : null;
     }
 
     @Nullable
     private GameInstance currentOrToast() {
         GameInstance gi = current();
-        if (gi == null) Toast.makeText(requireContext(), R.string.no_instances, Toast.LENGTH_SHORT).show();
+        if (gi == null) Toast.makeText(requireContext(),
+                instances.isEmpty() ? R.string.no_instances : R.string.choose_instance_first,
+                Toast.LENGTH_SHORT).show();
         return gi;
     }
 
