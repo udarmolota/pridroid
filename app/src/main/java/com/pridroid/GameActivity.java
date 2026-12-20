@@ -668,13 +668,56 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
         if (hasFocus) hideSystemBars();   // re-hide after dialogs / focus regain
     }
 
-    // Pinch-zoom: only non-stick touches reach here (overlay returns false for them).
+    // Two-finger pan (as in RimDroid, 2026-11-19): once the fingers' midpoint moves, it drags the map
+    // with the middle mouse button held at that midpoint; the pinch still zooms.
+    private static final long TWO_PAN_PRESS_DELAY_MS = 50;
+    private boolean twoPanning, twoDown;   // twoDown: the middle button really went down (it waits)
+    private float twoDownX, twoDownY, twoLastX, twoLastY;
+    // The pointer moves to the fingers first and the middle button goes down a few frames later, or
+    // the camera jumps by the pointer's move from wherever the last touch left it.
+    private final Runnable delayedTwoPress = () -> {
+        if (!twoPanning || twoDown) return;
+        buttonInput(2, 1, gameX(twoLastX), gameY(twoLastY));
+        twoDown = true;
+    };
+
+    private void endTwoPan() {
+        ui.removeCallbacks(delayedTwoPress);
+        if (!twoPanning) return;
+        if (twoDown) buttonInput(2, 0, gameX(twoLastX), gameY(twoLastY));
+        twoPanning = false;
+        twoDown = false;
+    }
+
+    // Pinch-zoom and two-finger pan: only non-stick touches reach here (overlay returns false for them).
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         if (scaleDetector != null) scaleDetector.onTouchEvent(e);
-        if (e.getPointerCount() >= 2 || scaling) {   // pinch-zoom
+        if (e.getPointerCount() >= 2 || scaling) {   // pinch-zoom + two-finger pan
             ui.removeCallbacks(longPressRunnable);   // a 2nd finger cancels the pending right-click
-            releasePan(); panGestureOwned = false; return true;
+            releasePan(); panGestureOwned = false;
+            int ma = e.getActionMasked();
+            if (ma == MotionEvent.ACTION_POINTER_DOWN && e.getPointerCount() >= 2) {
+                endTwoPan();
+                twoDownX = twoLastX = (e.getX(0) + e.getX(1)) * 0.5f;
+                twoDownY = twoLastY = (e.getY(0) + e.getY(1)) * 0.5f;
+            } else if (ma == MotionEvent.ACTION_MOVE && e.getPointerCount() >= 2) {
+                twoLastX = (e.getX(0) + e.getX(1)) * 0.5f;
+                twoLastY = (e.getY(0) + e.getY(1)) * 0.5f;
+                if (!twoPanning && Math.hypot(twoLastX - twoDownX, twoLastY - twoDownY)
+                        > 6 * getResources().getDisplayMetrics().density) {
+                    touchInput(0, gameX(twoLastX), gameY(twoLastY));   // 0 = move the pointer
+                    twoPanning = true;
+                    twoDown = false;
+                    ui.postDelayed(delayedTwoPress, TWO_PAN_PRESS_DELAY_MS);
+                } else if (twoPanning) {
+                    touchInput(0, gameX(twoLastX), gameY(twoLastY));
+                }
+            } else if (ma == MotionEvent.ACTION_POINTER_UP || ma == MotionEvent.ACTION_UP
+                    || ma == MotionEvent.ACTION_CANCEL) {
+                endTwoPan();
+            }
+            return true;
         }
         float d = getResources().getDisplayMetrics().density;
         switch (e.getActionMasked()) {
@@ -894,6 +937,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
         if (gamepad != null) gamepad.stop();          // stop the loop, release held gamepad inputs
         if (inputManager != null) inputManager.unregisterInputDeviceListener(deviceListener);
         releasePan();                                 // release held camera-pan arrows
+        endTwoPan();                                  // and a held two-finger middle button
         if (controls != null) controls.resetAll();   // release any held buttons/keys
     }
 
