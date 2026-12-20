@@ -45,9 +45,9 @@
     <li>
         <a href="#get-game">Getting the game</a>
         <ol>
+            <li><a href="#steam">From Steam, in the app</a></li>
             <li><a href="#gog">From GOG, in the app</a></li>
             <li><a href="#zip-archive">From a file you already have</a></li>
-            <li><a href="#steam">What about Steam?</a></li>
         </ol>
     </li>
     <li><a href="#dlc">DLC</a></li>
@@ -55,7 +55,7 @@
     <li><a href="#renderers">Renderers and drivers</a></li>
     <li><a href="#picture">Picture, text size and frame rate</a></li>
     <li><a href="#controls">Controls</a></li>
-    <li><a href="#saves">Saves and settings</a></li>
+    <li><a href="#saves">Saves, settings and the Import tab</a></li>
     <li><a href="#compat-mode">Compatibility mode</a></li>
     <li><a href="#performance">Getting the best performance</a></li>
     <li><a href="#known-issues">Known issues</a></li>
@@ -71,11 +71,10 @@
         game itself is not included and never will be.
     </p>
     <ol>
-        <li>What you need is the <b>Linux</b> build of the game &mdash; the version GOG, for example,
-            hands over as a <code>.sh</code> installer.</li>
-        <li>Get the game into the app. The easiest way: side menu &rarr; <b>Sign in to GOG</b>, then
-            <b>Check library</b> and download it right on the phone. See
-            <a href="#get-game">Getting the game</a> for the other ways.</li>
+        <li>PriDroid runs the <b>Linux</b> build of the game. You can get it inside the app in two
+            ways: the <b>Game</b> tab in the bottom bar downloads it from <b>Steam</b>, and side
+            menu &rarr; <b>Sign in to GOG</b> downloads it from <b>GOG</b>. See
+            <a href="#get-game">Getting the game</a> for both, and for a file you already have.</li>
         <li>An <b>instance</b> is one installed copy of the game. Each has its own card on the main
             screen and its own settings behind the <b>gear icon</b>. You can keep several.</li>
         <li>Tap the <b>play</b> button on the card. The first launch is slower while the game
@@ -96,7 +95,36 @@
 <section id="get-game">
     <h2>Getting the game</h2>
 
-    <h3 id="gog">1. From GOG, in the app</h3>
+    <h3 id="steam">1. From Steam, in the app</h3>
+    <p>
+        Bottom bar &rarr; <b>Game</b>. This is the Steam screen, with three tabs: <b>Game</b>,
+        <b>DLC</b> and <b>Mods</b>.
+    </p>
+    <p>
+        You approve the sign-in in the <b>Steam Mobile</b> app, so Steam Guard must be on there.
+        With <b>Remember Steam sign-in</b>, only an encrypted sign-in token is kept on the phone,
+        never your password.
+    </p>
+    <p>
+        On the <b>Game</b> tab, tap <b>Download game</b>. It signs you in if needed, then downloads
+        the Steam version of Prison Architect for Linux, about 525 MB. It is saved as a
+        <code>.zip</code> in the public <code>Download/PriDroid</code> folder, which needs "All files
+        access" &mdash; Android will ask. A new instance is then installed from that zip.
+    </p>
+    <p>
+        The zip stays in <code>Download/PriDroid</code>. A later download of the same build installs
+        straight from it, and you can copy it or keep it as a backup.
+    </p>
+    <p>
+        If a download stops, tap <b>Download game</b> again: it continues where it stopped, as long
+        as its files were not deleted.
+    </p>
+    <p>
+        The Steam build needs no Steam client on the phone: PriDroid stands in for it. Achievements
+        are not available yet.
+    </p>
+
+    <h3 id="gog">2. From GOG, in the app</h3>
     <p>
         Side menu &rarr; <b>Sign in to GOG</b>. You type your e-mail and password on GOG's own page
         &mdash; PriDroid never sees them. Then tap <b>Check library</b>: the app walks your account,
@@ -122,73 +150,92 @@
         </div>
     </details>
 
-    <h3 id="zip-archive">2. From a file you already have</h3>
+    <h3 id="zip-archive">3. From a file you already have</h3>
     <p>
-        If you downloaded the installer on a PC, copy it to the phone and use side menu &rarr;
-        <b>Add game instance</b>. PriDroid accepts the GOG <code>.sh</code> installer directly, and also
-        a <code>.zip</code> containing one (base game plus DLC installers in a single zip works
-        &mdash; they are unpacked into one instance).
+        If you downloaded the game on a PC, copy it to the phone and use side menu &rarr;
+        <b>Add game instance</b>. PriDroid accepts the GOG <code>.sh</code> installer directly, a
+        <code>.zip</code> containing one (base game plus DLC installers in a single zip works
+        &mdash; they are unpacked into one instance), and a <code>.zip</code> of the installed game.
     </p>
     <p>
         Most file explorers refuse to hand a bare <code>.sh</code> to an app. If the picker does not
         show your file, put it in a <code>.zip</code> first.
-    </p>
-
-    <h3 id="steam">3. What about Steam?</h3>
-    <p>
-        The Steam build is <b>not supported</b>. It refuses to run without the Steam client, and
-        making it run outside Steam needs a layer that verifies you own the game &mdash; real work
-        we would rather do properly than fake. It is on the roadmap. For now, use the Linux build,
-        which is meant to run on its own.
     </p>
 </section>
 
 <section id="dlc">
     <h2>DLC</h2>
     <p>
-        DLC are installed into an existing instance. If you downloaded them from GOG in the app,
-        the <b>Install</b> button on the DLC card takes you straight there. Otherwise: side menu
-        &rarr; <b>Install mod / DLC</b>, pick the instance, choose the <b>DLC</b> tab, pick the
-        file, Install.
+        How DLC get into the game depends on where the game came from.
+    </p>
+
+    <h3>Steam</h3>
+    <p>
+        Steam DLC are not downloaded: the game files already contain them, and they are unlocked for
+        the DLC your Steam account owns. The list is read when you sign in; <b>Check owned DLC
+        again</b> refreshes it.
     </p>
     <p>
-        Once installed, a DLC's features are switched on where the game expects &mdash; in the
-        <b>new-prison settings</b>, under <b>Extra settings</b>. Gangs, for example, is a dropdown
-        there.
+        Bottom bar &rarr; <b>Game</b> &rarr; <b>DLC</b>. Pick a Steam instance and switch each owned
+        DLC on or off for that instance. Changes apply the next time the game starts. DLC you do not
+        own are greyed out.
+    </p>
+
+    <h3>GOG</h3>
+    <p>
+        GOG DLC are installed into an existing instance. If you downloaded them from GOG in the
+        app, the <b>Install</b> button on the DLC card takes you straight there. Otherwise: side
+        menu &rarr; <b>Install mod / DLC (ZIP)</b>, pick the instance, choose the <b>DLC</b> tab,
+        pick the file, Install.
     </p>
     <details>
-        <summary>Why do I have to tick a DLC again for every new prison?</summary>
+        <summary>GOG build: why do I have to tick a DLC again for every new prison?</summary>
         <div class="details-content">
             The game checks whether you own a DLC by reading entitlement files, and under emulation
             it never reads them, so it treats everything as unowned and forgets your last choice
             when the new-prison window opens. The DLC itself works perfectly &mdash; you just have
             to pick its mode again each time you start a new prison. Prisons you have already
-            created keep their settings.
+            created keep their settings. This was seen with the GOG build.
         </div>
     </details>
+
+    <h3>In the game</h3>
+    <p>
+        A DLC's features are switched on where the game expects &mdash; in the
+        <b>new-prison settings</b>, under <b>Extra settings</b>. Gangs, for example, is a dropdown
+        there.
+    </p>
 </section>
 
 <section id="mods">
     <h2>Mods</h2>
     <p>
-        Free Steam Workshop mods can be downloaded from inside PriDroid, without a Steam account or
-        login: side menu &rarr; <b>Workshop mods</b>.
+        Free Steam Workshop mods can be downloaded from inside PriDroid. No Steam account or
+        sign-in is needed. There are two ways to choose them:
     </p>
-    <p>
-        Enter the mod's <b>ID</b> &mdash; the number at the end of its Workshop address,
-        <code>&hellip;/sharedfiles/filedetails/?id=<b>1234567890</b></code>. Several IDs can be
-        entered at once, separated by spaces. There is also a button that opens a given ID in the
-        browser, so you can check you have the right mod before downloading it.
-    </p>
+    <ul>
+        <li><b>Bottom bar &rarr; Steam Workshop.</b> This is the normal Prison Architect Workshop
+            page, inside the app. Each mod gets a <b>&darr;</b> button that adds it to the queue.
+            <b>Download (n)</b> sends the queue to <b>Game</b> &rarr; <b>Mods</b>, where the
+            download starts.</li>
+        <li><b>Bottom bar &rarr; Game &rarr; Mods.</b> Type the mod's <b>ID</b> &mdash; the number
+            at the end of its Workshop address,
+            <code>&hellip;/sharedfiles/filedetails/?id=<b>1234567890</b></code> &mdash; or paste the
+            whole link. Several can be entered at once, separated by spaces.</li>
+    </ul>
     <p>
         Downloading and installing are two steps. Each mod is saved as a <code>.zip</code> into the
         public <code>Download/PriDroid</code> folder, where you can see it and keep it. To put it
-        into a game, use <b>Install mod / DLC</b> &mdash; there is a button on the download screen
-        that takes you straight there &mdash; pick the instance, stay on the <b>MODS</b> tab, choose
-        the zip, Install. A mod you already have as a <code>.zip</code> goes in the same way.
+        into a game, use side menu &rarr; <b>Install mod / DLC (ZIP)</b> &mdash; there is also a
+        button on the download screen that takes you straight there &mdash; pick the instance, stay
+        on the <b>MODS</b> tab, choose the zip, Install. The <b>Mods</b> card of the <b>Import</b>
+        tab does the same. A mod you already have as a <code>.zip</code> goes in the same way.
     </p>
     <p>
         Mods are enabled in the game itself, on the <b>Mods</b> screen of the main menu.
+    </p>
+    <p>
+        Workshop collections cannot be downloaded as a whole yet: add their mods one by one.
     </p>
     <details>
         <summary>Mods can change what you see in the main menu</summary>
@@ -229,7 +276,8 @@
         With Zink you can also choose which Vulkan driver it uses: <b>gear icon &rarr; Video &rarr;
         Vulkan driver</b>. The app recommends one for your GPU. The bundled Turnip drivers are for
         Adreno; <b>System</b> means your phone's own driver. If you have a driver file of your own,
-        side menu &rarr; <b>Custom Vulkan driver</b> imports it.
+        side menu &rarr; <b>Custom Vulkan driver</b> imports it (the <b>Import</b> tab has the same
+        button).
     </p>
     <p>
         Changing the driver only matters for Zink. NG-GL4ES ignores it.
@@ -259,8 +307,14 @@
         scale at a middling resolution is often the sweet spot.
     </p>
     <p>
-        Under <b>Frame rate</b> you will find an on-screen <b>FPS counter</b> and a <b>frame cap</b>.
-        Capping to 30 or 60 can make a phone run cooler and steadier than letting it race.
+        The <b>Frame rate</b> card (gear icon) has the <b>In-game display</b>: <b>Off</b>,
+        <b>Only FPS (top-left)</b> or <b>Full info</b>. Full info is a bar at the top of the screen
+        with GL/VK, GPU and CPU load, memory, power draw, temperature and an FPS graph &mdash; handy
+        to see what slows the game down.
+    </p>
+    <p>
+        The same card has the <b>Frame rate limit</b>. Capping to 30 or 60 can make a phone run
+        cooler and steadier than letting it race.
     </p>
 </section>
 
@@ -275,10 +329,15 @@
 
     <h3>On-screen controls</h3>
     <p>
+        The buttons of the default layout have icons: clicks, game speeds 1&ndash;3, rotate, pause,
+        menu, keyboard, and show/hide controls.
+    </p>
+    <p>
         The buttons over the game are fully editable: gear icon &rarr; <b>Controls</b> &rarr;
-        <b>Edit controls</b>. You can move and resize each button, change its opacity, add new ones
-        and bind any of them to a keyboard key or a mouse action. Layouts can be exported and
-        imported from the side menu, so you can keep one and share it.
+        <b>Edit on-screen controls</b>. You can move and resize each button, change its opacity,
+        add new ones and bind any of them to a keyboard key or a mouse action. A label typed in the
+        editor replaces the button's icon. Layouts can be exported and imported in the
+        <b>Import</b> tab, so you can keep one and share it.
     </p>
 
     <h3>Typing</h3>
@@ -290,19 +349,28 @@
     <h3>Gamepad</h3>
     <p>
         A connected controller can be mapped to keys and mouse actions: gear icon &rarr;
-        <b>Controls</b> &rarr; the gamepad button. Prison Architect has no real controller support
-        of its own, so this is a remapping, not native gamepad play.
+        <b>Controls</b> &rarr; <b>Gamepad mapping</b>. Prison Architect has no real controller
+        support of its own, so this is a remapping, not native gamepad play.
     </p>
 </section>
 
 <section id="saves">
-    <h2>Saves and settings</h2>
+    <h2>Saves, settings and the Import tab</h2>
     <p>
-        Saves live inside the instance and stay there when you update the app. From the side menu
-        you can <b>export</b> and <b>import</b> saves, settings and the control layout as
-        <code>.zip</code> files &mdash; useful for moving to another phone or keeping a backup
-        before you experiment.
+        Saves live inside the instance and stay there when you update the app.
     </p>
+    <p>
+        The <b>Import</b> tab in the bottom bar is one screen for every import and export:
+    </p>
+    <ul>
+        <li><b>Saves</b>, <b>Game settings</b> and <b>On-screen controls</b> of the instance you
+            choose: <b>Export</b> or <b>Import</b> them as <code>.zip</code> files &mdash; useful
+            for moving to another phone or keeping a backup before you experiment.</li>
+        <li><b>Mods</b>: install a mod <code>.zip</code> or a zipped GOG DLC into that
+            instance.</li>
+        <li><b>For the whole phone</b>: the <b>Custom driver</b>, which belongs to the phone, not to
+            an instance.</li>
+    </ul>
     <p>
         <b>One warning.</b> Android deletes an app's data when it is installed with a different
         signing key. If you switch between builds from different sources, everything &mdash;
@@ -351,7 +419,7 @@
         seconds. The side effect is that the in-game "Premade prisons" browser is empty.
     </p>
 
-    <h3>DLC has to be switched on for every new prison</h3>
+    <h3>GOG build: DLC has to be switched on for every new prison</h3>
     <p>
         See <a href="#dlc">DLC</a> &mdash; the game cannot see its entitlement files under
         emulation. The DLC works; only the remembered default is lost.
@@ -375,9 +443,10 @@
 <section id="report">
     <h2>Reporting a problem</h2>
     <p>
-        Side menu &rarr; <b>Report a Bug</b>. It collects the launcher log, the emulator log, the
+        Side menu &rarr; <b>Report a bug</b>. It collects the launcher log, the emulator log, the
         game's own log, your settings and the system's record of how the app exited, and packs them
-        into a <code>.zip</code> you can attach to an e-mail.
+        into a <code>.zip</code>. On that screen you can <b>Send by email</b> or
+        <b>Save report to a file</b>.
     </p>
     <p>
         What makes a report useful:

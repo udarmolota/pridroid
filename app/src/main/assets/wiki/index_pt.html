@@ -45,9 +45,9 @@
     <li>
         <a href="#get-game">Como obter o jogo</a>
         <ol>
+            <li><a href="#steam">Pela Steam, dentro do app</a></li>
             <li><a href="#gog">Pela GOG, dentro do app</a></li>
             <li><a href="#zip-archive">A partir de um arquivo que você já tem</a></li>
-            <li><a href="#steam">E a Steam?</a></li>
         </ol>
     </li>
     <li><a href="#dlc">DLC</a></li>
@@ -55,7 +55,7 @@
     <li><a href="#renderers">Renderizadores e drivers</a></li>
     <li><a href="#picture">Imagem, tamanho do texto e taxa de quadros</a></li>
     <li><a href="#controls">Controles</a></li>
-    <li><a href="#saves">Jogos salvos e configurações</a></li>
+    <li><a href="#saves">Jogos salvos, configurações e a aba Importar</a></li>
     <li><a href="#compat-mode">Modo de compatibilidade</a></li>
     <li><a href="#performance">Como obter o melhor desempenho</a></li>
     <li><a href="#known-issues">Problemas conhecidos</a></li>
@@ -71,11 +71,11 @@
         Android. O jogo em si não está incluído e nunca estará.
     </p>
     <ol>
-        <li>O que você precisa é da versão <b>Linux</b> do jogo &mdash; a que a GOG, por exemplo,
-            entrega como um instalador <code>.sh</code>.</li>
-        <li>Leve o jogo para dentro do app. O jeito mais fácil: menu lateral &rarr; <b>Entrar na
-            GOG</b>, depois <b>Ver biblioteca</b> e baixe ali mesmo no celular. Veja
-            <a href="#get-game">Como obter o jogo</a> para os outros caminhos.</li>
+        <li>O PriDroid roda a versão <b>Linux</b> do jogo. Dá para obtê-la dentro do app de dois
+            jeitos: a aba <b>Jogo</b> da barra inferior baixa da <b>Steam</b>, e menu lateral
+            &rarr; <b>Entrar na GOG</b> baixa da <b>GOG</b>. Veja
+            <a href="#get-game">Como obter o jogo</a> para os dois, e para um arquivo que você já
+            tem.</li>
         <li>Uma <b>instância</b> é uma cópia instalada do jogo. Cada uma tem o seu próprio cartão na
             tela principal e as suas próprias configurações atrás do <b>ícone de engrenagem</b>. Você
             pode manter várias.</li>
@@ -98,7 +98,37 @@
 <section id="get-game">
     <h2>Como obter o jogo</h2>
 
-    <h3 id="gog">1. Pela GOG, dentro do app</h3>
+    <h3 id="steam">1. Pela Steam, dentro do app</h3>
+    <p>
+        Barra inferior &rarr; <b>Jogo</b>. É a tela da Steam, com três abas: <b>Jogo</b>,
+        <b>DLC</b> e <b>Mods</b>.
+    </p>
+    <p>
+        O login é aprovado no app <b>Steam Mobile</b>, então o Steam Guard precisa estar ativado lá.
+        Com <b>Lembrar o login da Steam</b>, só um token de login criptografado fica no celular,
+        nunca a sua senha.
+    </p>
+    <p>
+        Na aba <b>Jogo</b>, toque em <b>Baixar o jogo</b>. Ele faz o login se for preciso e baixa a
+        versão Steam do Prison Architect para Linux, cerca de 525 MB. Ela é salva como um
+        <code>.zip</code> na pasta pública <code>Download/PriDroid</code>, que exige "acesso a todos
+        os arquivos" &mdash; o Android vai pedir. Depois uma nova instância é instalada a partir
+        desse zip.
+    </p>
+    <p>
+        O zip fica em <code>Download/PriDroid</code>. Um download posterior da mesma build é
+        instalado direto dele, e você pode copiá-lo ou guardá-lo como backup.
+    </p>
+    <p>
+        Se o download parar, toque em <b>Baixar o jogo</b> de novo: ele continua de onde parou,
+        desde que os arquivos dele não tenham sido apagados.
+    </p>
+    <p>
+        A versão Steam não precisa do cliente Steam no celular: o PriDroid faz o papel dele. As
+        conquistas ainda não estão disponíveis.
+    </p>
+
+    <h3 id="gog">2. Pela GOG, dentro do app</h3>
     <p>
         Menu lateral &rarr; <b>Entrar na GOG</b>. Você digita o seu e-mail e a sua senha na página da
         própria GOG &mdash; o PriDroid nunca os vê. Depois toque em <b>Ver biblioteca</b>: o app
@@ -124,73 +154,95 @@
         </div>
     </details>
 
-    <h3 id="zip-archive">2. A partir de um arquivo que você já tem</h3>
+    <h3 id="zip-archive">3. A partir de um arquivo que você já tem</h3>
     <p>
-        Se você baixou o instalador no PC, copie-o para o celular e use menu lateral &rarr;
+        Se você baixou o jogo no PC, copie-o para o celular e use menu lateral &rarr;
         <b>Adicionar instância do jogo</b>. O PriDroid aceita o instalador <code>.sh</code> da GOG
-        diretamente, e também um <code>.zip</code> que contenha um (jogo base mais os instaladores de
-        DLC em um único zip funciona &mdash; eles são descompactados em uma só instância).
+        diretamente, um <code>.zip</code> que contenha um (jogo base mais os instaladores de DLC em
+        um único zip funciona &mdash; eles são descompactados em uma só instância) e um
+        <code>.zip</code> do jogo já instalado.
     </p>
     <p>
         A maioria dos gerenciadores de arquivos se recusa a entregar um <code>.sh</code> solto para um
         app. Se o seletor não mostrar o seu arquivo, coloque-o em um <code>.zip</code> antes.
-    </p>
-
-    <h3 id="steam">3. E a Steam?</h3>
-    <p>
-        A versão da Steam <b>não é suportada</b>. Ela se recusa a rodar sem o cliente Steam, e
-        fazê-la rodar fora da Steam exige uma camada que verifique que você tem o jogo &mdash; um
-        trabalho de verdade, que preferimos fazer direito a fingir. Está no roteiro. Por enquanto,
-        use a versão Linux, que foi feita para rodar por conta própria.
     </p>
 </section>
 
 <section id="dlc">
     <h2>DLC</h2>
     <p>
-        Os DLC são instalados em uma instância já existente. Se você os baixou da GOG dentro do app,
-        o botão <b>Instalar</b> no cartão do DLC leva você direto para lá. Caso contrário: menu
-        lateral &rarr; <b>Instalar mod / DLC</b>, escolha a instância, selecione a aba <b>DLC</b>,
-        escolha o arquivo e toque em Instalar.
+        Como os DLC chegam ao jogo depende de onde o jogo veio.
+    </p>
+
+    <h3>Steam</h3>
+    <p>
+        Os DLC da Steam não são baixados: eles já estão nos arquivos do jogo, e são liberados os que
+        a sua conta Steam tem. A lista é lida no login; <b>Verificar os DLC de novo</b> atualiza a
+        lista.
     </p>
     <p>
-        Depois de instalado, os recursos de um DLC são ativados onde o jogo espera &mdash; nas
-        <b>configurações da nova prisão</b>, em <b>Extra settings</b> (configurações extras). Gangs,
-        por exemplo, é uma lista suspensa ali.
+        Barra inferior &rarr; <b>Jogo</b> &rarr; <b>DLC</b>. Escolha uma instância Steam e ligue ou
+        desligue para ela cada DLC que você tem. As mudanças valem a partir da próxima vez que o
+        jogo abrir. Os DLC que você não tem aparecem em cinza.
+    </p>
+
+    <h3>GOG</h3>
+    <p>
+        Os DLC da GOG são instalados em uma instância já existente. Se você os baixou da GOG dentro
+        do app, o botão <b>Instalar</b> no cartão do DLC leva você direto para lá. Caso contrário:
+        menu lateral &rarr; <b>Instalar mod / DLC (ZIP)</b>, escolha a instância, selecione a aba
+        <b>DLC</b>, escolha o arquivo e toque em Instalar.
     </p>
     <details>
-        <summary>Por que eu preciso marcar um DLC de novo a cada nova prisão?</summary>
+        <summary>Versão da GOG: por que eu preciso marcar um DLC de novo a cada nova prisão?</summary>
         <div class="details-content">
             O jogo verifica se você tem um DLC lendo arquivos de licença e, sob emulação, ele nunca os
             lê; então trata tudo como não adquirido e esquece a sua última escolha quando a janela de
             nova prisão abre. O DLC em si funciona perfeitamente &mdash; você só precisa escolher o
             modo dele de novo toda vez que começar uma prisão nova. As prisões que você já criou
-            mantêm as configurações delas.
+            mantêm as configurações delas. Isso foi visto com a versão da GOG.
         </div>
     </details>
+
+    <h3>Dentro do jogo</h3>
+    <p>
+        Os recursos de um DLC são ativados onde o jogo espera &mdash; nas <b>configurações da nova
+        prisão</b>, em <b>Extra settings</b> (configurações extras). Gangs, por exemplo, é uma lista
+        suspensa ali.
+    </p>
 </section>
 
 <section id="mods">
     <h2>Mods</h2>
     <p>
-        Mods gratuitos do Steam Workshop podem ser baixados de dentro do PriDroid, sem conta na Steam
-        e sem login: menu lateral &rarr; <b>Mods do Workshop</b>.
+        Mods gratuitos do Steam Workshop podem ser baixados de dentro do PriDroid. Não é preciso ter
+        conta na Steam nem fazer login. Há dois jeitos de escolhê-los:
     </p>
-    <p>
-        Informe o <b>ID</b> do mod &mdash; o número no fim do endereço dele no Workshop,
-        <code>&hellip;/sharedfiles/filedetails/?id=<b>1234567890</b></code>. Vários IDs podem ser
-        digitados de uma vez, separados por espaços. Há também um botão que abre um ID no navegador,
-        para você conferir se é o mod certo antes de baixá-lo.
-    </p>
+    <ul>
+        <li><b>Barra inferior &rarr; Steam Workshop.</b> É a página normal do Workshop do Prison
+            Architect, dentro do app. Cada mod ganha um botão <b>&darr;</b> que o coloca na fila.
+            <b>Baixar (n)</b> manda a fila para <b>Jogo</b> &rarr; <b>Mods</b>, onde o download
+            começa.</li>
+        <li><b>Barra inferior &rarr; Jogo &rarr; Mods.</b> Informe o <b>ID</b> do mod &mdash; o
+            número no fim do endereço dele no Workshop,
+            <code>&hellip;/sharedfiles/filedetails/?id=<b>1234567890</b></code> &mdash; ou cole o
+            link inteiro. Vários podem ser digitados de uma vez, separados por espaços.</li>
+    </ul>
     <p>
         Baixar e instalar são duas etapas. Cada mod é salvo como um <code>.zip</code> na pasta
         pública <code>Download/PriDroid</code>, onde você pode vê-lo e guardá-lo. Para colocá-lo em um
-        jogo, use <b>Instalar mod / DLC</b> &mdash; há um botão na tela de download que leva direto
-        para lá &mdash; escolha a instância, fique na aba <b>MODS</b>, escolha o zip e toque em
-        Instalar. Um mod que você já tem como <code>.zip</code> entra do mesmo jeito.
+        jogo, use menu lateral &rarr; <b>Instalar mod / DLC (ZIP)</b> &mdash; na tela de download
+        também há um botão que leva direto para lá &mdash; escolha a instância, fique na aba
+        <b>MODS</b>, escolha o zip e toque em Instalar. O cartão <b>Mods</b> da aba
+        <b>Importar</b> faz o mesmo. Um mod que você já tem como <code>.zip</code> entra do mesmo
+        jeito.
     </p>
     <p>
         Os mods são ativados dentro do próprio jogo, na tela <b>Mods</b> do menu principal.
+    </p>
+    <p>
+        Coleções do Workshop ainda não podem ser baixadas inteiras: adicione os mods delas um por
+        um.
     </p>
     <details>
         <summary>Mods podem mudar o que você vê no menu principal</summary>
@@ -233,7 +285,7 @@
         &rarr; Vídeo &rarr; Driver Vulkan</b>. O app recomenda um para a sua GPU. Os drivers Turnip
         que vêm no app são para Adreno; <b>System</b> (sistema) é o driver do próprio celular. Se você
         tem um arquivo de driver seu, menu lateral &rarr; <b>Driver Vulkan personalizado</b> importa
-        ele.
+        ele (a aba <b>Importar</b> tem o mesmo botão).
     </p>
     <p>
         Trocar o driver só faz diferença para o Zink. O NG-GL4ES ignora essa opção.
@@ -264,9 +316,14 @@
         &mdash; escala de 1,5&times; com uma resolução intermediária costuma ser o ponto ideal.
     </p>
     <p>
-        Em <b>Fluidez</b> você encontra um <b>contador de FPS</b> na tela e um <b>Limite de FPS</b>.
-        Limitar a 30 ou 60 pode deixar o celular mais frio e mais estável do que deixá-lo correr
-        solto.
+        O cartão <b>Fluidez</b> (ícone de engrenagem) tem a <b>Exibição no jogo</b>:
+        <b>Desligado</b>, <b>Apenas FPS (canto superior esquerdo)</b> ou <b>Painel de info</b>. O
+        painel é uma barra no topo da tela com GL/VK, uso de GPU e CPU, memória, consumo de energia,
+        temperatura e um gráfico de FPS &mdash; útil para ver o que deixa o jogo lento.
+    </p>
+    <p>
+        No mesmo cartão fica o <b>Limite de FPS</b>. Limitar a 30 ou 60 pode deixar o celular mais
+        frio e mais estável do que deixá-lo correr solto.
     </p>
 </section>
 
@@ -281,11 +338,15 @@
 
     <h3>Controles na tela</h3>
     <p>
+        Os botões do layout padrão têm ícones: cliques, velocidades 1&ndash;3, girar, pausa, menu,
+        teclado e mostrar/ocultar controles.
+    </p>
+    <p>
         Os botões sobre o jogo são totalmente editáveis: ícone de engrenagem &rarr; <b>Controles</b>
         &rarr; <b>Editar controles na tela</b>. Você pode mover e redimensionar cada botão, mudar a
         opacidade dele, adicionar novos e associar qualquer um deles a uma tecla do teclado ou a uma
-        ação do mouse. Os layouts podem ser exportados e importados pelo menu lateral, então dá para
-        guardar um e compartilhar.
+        ação do mouse. Um texto digitado no editor substitui o ícone do botão. Os layouts podem ser
+        exportados e importados na aba <b>Importar</b>, então dá para guardar um e compartilhar.
     </p>
 
     <h3>Digitação</h3>
@@ -303,13 +364,23 @@
 </section>
 
 <section id="saves">
-    <h2>Jogos salvos e configurações</h2>
+    <h2>Jogos salvos, configurações e a aba Importar</h2>
     <p>
-        Os jogos salvos ficam dentro da instância e permanecem lá quando você atualiza o app. Pelo
-        menu lateral você pode <b>exportar</b> e <b>importar</b> jogos salvos, configurações e o
-        layout dos controles como arquivos <code>.zip</code> &mdash; útil para mudar de celular ou
-        guardar um backup antes de sair experimentando.
+        Os jogos salvos ficam dentro da instância e permanecem lá quando você atualiza o app.
     </p>
+    <p>
+        A aba <b>Importar</b> da barra inferior é uma tela só para tudo o que se importa e exporta:
+    </p>
+    <ul>
+        <li><b>Jogos salvos</b>, <b>Configurações do jogo</b> e <b>Controles na tela</b> da instância
+            que você escolher: <b>Exportar</b> ou <b>Importar</b> como arquivos <code>.zip</code>
+            &mdash; útil para mudar de celular ou guardar um backup antes de sair
+            experimentando.</li>
+        <li><b>Mods</b>: instala nessa instância um <code>.zip</code> de mod ou um DLC da GOG num
+            zip.</li>
+        <li><b>Para o celular todo</b>: o <b>Driver próprio</b>, que é do celular, não de uma
+            instância.</li>
+    </ul>
     <p>
         <b>Um aviso.</b> O Android apaga os dados de um app quando ele é instalado com uma chave de
         assinatura diferente. Se você trocar entre versões de origens diferentes, tudo &mdash;
@@ -360,7 +431,7 @@
         (prisões prontas) dentro do jogo fica vazio.
     </p>
 
-    <h3>O DLC precisa ser ativado a cada nova prisão</h3>
+    <h3>Versão da GOG: o DLC precisa ser ativado a cada nova prisão</h3>
     <p>
         Veja <a href="#dlc">DLC</a> &mdash; o jogo não consegue enxergar os arquivos de licença dele
         sob emulação. O DLC funciona; só se perde o padrão memorizado.
@@ -387,8 +458,8 @@
     <p>
         Menu lateral &rarr; <b>Relatar um problema</b>. Ele reúne o registro do launcher, o registro
         do emulador, o registro do próprio jogo, as suas configurações e o registro do sistema sobre
-        como o app foi encerrado, e junta tudo em um <code>.zip</code> que você pode anexar a um
-        e-mail.
+        como o app foi encerrado, e junta tudo em um <code>.zip</code>. Nessa tela você pode
+        <b>Enviar por e-mail</b> ou <b>Salvar relato em um arquivo</b>.
     </p>
     <p>
         O que torna um relato útil:
