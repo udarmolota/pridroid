@@ -11,8 +11,9 @@
     <string name="no_instances">Nenhuma instância instalada</string>
     <!-- Getting-started card on the launcher screen, shown while no instance exists yet. -->
     <string name="launcher_empty_title">Como começar</string>
-    <string name="launcher_empty_guide">O PriDroid executa a versão Linux do Prison Architect — o jogo não está incluído. Ele é vendido em lojas como a GOG. Se a sua cópia estiver lá, entre para baixá-la aqui mesmo; nos demais casos, copie o instalador ou o arquivo de Linux para o aparelho e selecione-o em “Adicionar instância do jogo”. O guia de início rápido descreve os dois caminhos.</string>
+    <string name="launcher_empty_guide">O PriDroid executa a versão Linux do Prison Architect — o jogo não está incluído. Se você o tem na Steam ou na GOG, entre para baixá-lo aqui mesmo (a Steam é a aba Jogo; a GOG fica no menu lateral); nos demais casos, copie o instalador ou o arquivo de Linux para o aparelho e selecione-o em “Adicionar instância do jogo”. O guia de início rápido descreve todos os caminhos.</string>
     <string name="launcher_empty_gog">Baixar da GOG</string>
+    <string name="launcher_empty_steam">Baixar da Steam</string>
     <string name="launcher_empty_quick_start">Guia de início rápido</string>
     <string name="choose_instance_prompt">— Escolha uma instância —</string>
     <string name="choose_instance_first">Escolha a instância onde instalar</string>
@@ -101,7 +102,6 @@ Na nuvem: %2$s
     <string name="driver_recommend_result">GPU: %1$s → %2$s</string>
     <string name="driver_auto_set_title">Driver recomendado aplicado</string>
     <string name="driver_auto_set">GPU detectada: %1$s.\n\nO driver Vulkan recomendado foi aplicado a esta instância: %2$s.\n\nSe aparecer tela preta ou artefatos, troque nas configurações da instância (o ícone de engrenagem no cartão dela).</string>
-    <string name="nav_download_mods">Mods do Workshop</string>
     <string name="nav_import_mods">Importar mods (ZIP)</string>
     <string name="nav_updates">Novas versões (GitHub)</string>
     <string name="nav_bug_report">Relatar um problema</string>
@@ -310,7 +310,6 @@ Na nuvem: %2$s
     <!-- Bottom bar, Import / export and Projects screens (2026-11, as in ValDroid, Zomdroid and RimDroid) -->
     <string name="bottom_nav_home">Início</string>
     <string name="bottom_nav_game">Jogo</string>
-    <string name="bottom_nav_mods">Mods</string>
     <string name="bottom_nav_transfer">Importar</string>
     <string name="bottom_nav_projects">Projetos</string>
     <string name="projects_title">Outros projetos</string>
@@ -339,4 +338,65 @@ Na nuvem: %2$s
     <!-- "What's new" (LauncherFragment.maybeShowReleaseNotes) -->
     <string name="release_notes_title">Novidades da v%1$s</string>
     <string name="release_notes_body">– Painel de desempenho\nConfigurações → Fluidez → Exibição no jogo: Desligado, Apenas FPS ou Painel de info.\n\n– Ícones nos botões na tela\nCliques, velocidades 1–3, girar, pausa, menu, teclado e mostrar/ocultar controles agora têm imagens em vez de letras. Os layouts que você já salvou também os recebem; botões que você renomeou mantêm seu texto.\n\n– Uma só tela para importar e exportar\n\n– Relatar um problema agora tem sua própria tela\n\n– Renderizador NG-GL4ES atualizado, com correções e ganhos de velocidade do Zomdroid</string>
+    <!-- Steam screen (bottom bar → Game): sign-in, the game download, owned DLC -->
+    <string name="steam_title">Steam</string>
+    <string name="steam_login_note">Entre na Steam para baixar o jogo e desbloquear as DLC que você tem. Aprove o login no app Steam Mobile (o Steam Guard precisa estar ativado). Com “Lembrar”, só um token de login criptografado fica neste celular, nunca a sua senha.</string>
+    <string name="steam_account_header">Conta Steam</string>
+    <string name="steam_state_signed_out">Você não entrou. “Baixar o jogo” faz o login sozinho.</string>
+    <string name="steam_state_saved">Login feito e lembrado neste telefone. Toque no nome da conta para esquecê-la.</string>
+    <string name="steam_sign_in">Entrar</string>
+    <string name="steam_refresh_dlc">Verificar os DLC de novo</string>
+    <string name="steam_download_header">Baixar o Prison Architect</string>
+    <string name="steam_download_note">Baixa a versão Steam de Prison Architect para Linux, cerca de 525 MB, salva como zip em Download/PriDroid e instala como uma nova instância. Se o download parar, toque em “Baixar o jogo” de novo: ele continua de onde parou, desde que os arquivos não tenham sido apagados.</string>
+    <string name="steam_instance_hint">Nome da instância</string>
+    <string name="steam_download_start">Baixar o jogo</string>
+    <string name="steam_instance_invalid">O nome não pode conter “/”</string>
+    <string name="steam_instance_exists">Já existe uma instância com esse nome — escolha outro</string>
+    <string name="steam_dlc_header">Seus DLC</string>
+    <string name="steam_dlc_never">Ainda não verificado — entre para ler da sua conta. O jogo recebe esta lista ao iniciar.</string>
+    <string name="steam_dlc_checked">Lido da sua conta Steam %1$s. O jogo recebe esta lista ao iniciar.</string>
+    <string name="steam_guard_title">Digite o código do Steam Guard</string>
+    <string name="steam_guard_wrong">Código incorreto — tente de novo</string>
+    <string name="steam_guard_hint">Código do Steam Guard</string>
+    <string name="steam_guard_email_hint">Código enviado para %1$s</string>
+    <string name="download_resume_note">Continua o download interrompido (build %1$s)</string>
+    <string name="steam_storage_title">É preciso acesso ao armazenamento</string>
+    <string name="steam_storage_game">O jogo é salvo como zip na pasta pública Download/PriDroid e a instância é instalada a partir dele. Conceda ao PriDroid o “Acesso a todos os arquivos” e toque em “Baixar o jogo” de novo.</string>
+    <string name="steam_storage_grant">Conceder</string>
+
+    <!-- Saved Steam sign-in (ported from ValDroid) -->
+    <string name="steam_session_remember">Lembrar o login da Steam</string>
+    <string name="steam_session_account_label">Conta Steam salva:</string>
+    <string name="steam_session_account_info">O login da Steam de %1$s fica salvo criptografado neste telefone, para o download do jogo e a verificação dos DLC. A senha nunca é salva.</string>
+    <string name="steam_session_forget">Esquecer o login da Steam</string>
+    <string name="steam_session_saved">Login da Steam salvo neste dispositivo.</string>
+    <string name="steam_session_save_failed">Login efetuado, mas não foi possível salvar a sessão.</string>
+    <string name="steam_session_forget_failed">Não foi possível apagar o login salvo. Tente de novo.</string>
+    <string name="steam_session_sign_in_again">A sessão salva não está mais disponível. Entre de novo e confirme com o Steam Guard.</string>
+
+    <!-- Steam screen tabs and the Steam Workshop browser -->
+    <string name="workshop_menu">Steam Workshop</string>
+    <string name="bottom_nav_workshop">Steam Workshop</string>
+    <string name="workshop_open_a_mod">Toque ↓ em um mod para adicioná-lo à fila.</string>
+    <string name="workshop_add_to_queue">Para a fila</string>
+    <string name="workshop_remove_from_queue">Remover</string>
+    <string name="workshop_item_id">Item do Workshop %1$d</string>
+    <string name="workshop_download_queue">Baixar</string>
+    <string name="workshop_download_n">Baixar (%1$d)</string>
+    <string name="workshop_download_busy">Já há um download da Steam em andamento. Aguarde terminar.</string>
+    <string name="workshop_download_title">Baixar %1$d item(ns)?</string>
+    <string name="workshop_download_message">%1$s\n\nEles são baixados um após o outro na aba Mods da tela da Steam, sem login na Steam. Cada mod é salvo como .zip em Download/PriDroid; instale-os com “Instalar mod / DLC (ZIP)”.</string>
+    <string name="workshop_download_many">⚠ São %1$d mods. Eles são baixados um por vez, o que pode demorar bastante, e cada um ocupa cerca do dobro do seu tamanho (a cópia ZIP em Download mais o mod instalado).</string>
+    <string name="workshop_download_go">Baixar</string>
+    <string name="workshop_clear_queue">Limpar a fila</string>
+    <string name="workshop_text_smaller">Texto menor</string>
+    <string name="workshop_text_larger">Texto maior</string>
+    <string name="workshop_offline">Sem conexão com a Steam. O Workshop só funciona online.</string>
+    <string name="workshop_retry">Tentar de novo</string>
+    <string name="steam_sign_in_only">Só entrar</string>
+    <string name="steam_dlc_explain">Os DLC da Steam não são baixados: o conteúdo deles já está nos arquivos do jogo, e a Steam só libera os que a sua conta tem. Desligue um DLC para jogar esta instância sem ele. As mudanças valem a partir da próxima vez que o jogo abrir.</string>
+    <string name="steam_dlc_instance_label">Instância Steam</string>
+    <string name="steam_dlc_not_owned">%1$s — não está na conta</string>
+    <string name="steam_dlc_no_instance">Ainda não há uma instância Steam. Os DLC pertencem à versão Steam do jogo: baixe-a primeiro na aba Jogo.</string>
+    <string name="steam_dlc_go_game">Ir para Jogo</string>
 </resources>

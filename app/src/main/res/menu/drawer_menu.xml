@@ -17,8 +17,15 @@
             android:title="@string/nav_install_content" />
     </group>
 
-    <!-- 2) Getting content onto the phone (the player's own GOG library, the anonymous Workshop
-         downloader) is the bottom bar's Game and Mods tabs; rows here only duplicated them. -->
+    <!-- 2) Stores. Steam (sign-in, game download, DLC, Workshop mods by id) and the Workshop browser
+         are the bottom bar's Game and Steam Workshop tabs, not repeated here; GOG sits here, as in
+         RimDroid. -->
+    <group android:id="@+id/group_store" android:checkableBehavior="none">
+        <item
+            android:id="@+id/action_gog_login"
+            android:icon="@drawable/ic_gog"
+            android:title="@string/nav_gog_login" />
+    </group>
 
 
     <!-- 3) Settings. Every import and export is one screen (TransferFragment), reached from the

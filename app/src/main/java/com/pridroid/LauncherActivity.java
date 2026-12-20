@@ -40,7 +40,7 @@ public class LauncherActivity extends AppCompatActivity {
     private AppBarConfiguration appBarConfiguration;
     /** The screens of the bottom bar (menu_bottom_nav.xml); the bar is shown on these only. */
     private static final int[] BOTTOM_NAV_DESTINATIONS = {
-            R.id.launcher_fragment, R.id.gog_login_fragment, R.id.download_fragment,
+            R.id.launcher_fragment, R.id.steam_fragment, R.id.workshop_fragment,
             R.id.transfer_fragment, R.id.projects_fragment};
     private final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -91,6 +91,9 @@ public class LauncherActivity extends AppCompatActivity {
             int id = item.getItemId();
             if (id == R.id.action_settings) {
                 navController.navigate(R.id.action_app_settings);   // global app settings (theme); per-instance is via the card gear
+                return true;
+            } else if (id == R.id.action_gog_login) {
+                navController.navigate(R.id.action_gog_login);   // GOG sign-in + download (WebView, GogAuth)
                 return true;
             } else if (id == R.id.action_download_game) {
                 navController.navigate(R.id.action_download_game);
@@ -231,7 +234,8 @@ public class LauncherActivity extends AppCompatActivity {
     private static String wikiSectionFor(int destinationId) {
         if (destinationId == R.id.new_instance_fragment)    return "get-game";
         if (destinationId == R.id.gog_login_fragment)       return "gog";
-        if (destinationId == R.id.download_fragment)        return "mods";
+        if (destinationId == R.id.steam_fragment)           return "get-game";
+        if (destinationId == R.id.workshop_fragment)        return "mods";
         if (destinationId == R.id.install_content_fragment) return "mods";
         if (destinationId == R.id.transfer_fragment)        return "saves";
         if (destinationId == R.id.settings_fragment

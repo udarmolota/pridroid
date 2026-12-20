@@ -155,103 +155,11 @@ public class SettingsFragment extends Fragment {
         //  gone now — Steam auth moved to the Download screen, and audio is always-on raw Vorbis.)
 
         // Anon-mod-download spike — REMOVED (the real anonymous downloader shipped). Button hidden.
-        // Steam downloader SPIKE button (full game download) HIDDEN — superseded by the real
-        // "Download game (Steam)" screen. Click logic kept but unreachable.
+        // Steam downloader SPIKE button (full game download) HIDDEN — superseded by the Steam screen
+        // (bottom bar → Game, SteamFragment). Its RimWorld-era click logic was removed with the old
+        // downloader it drove.
         btnSteamDl.setVisibility(View.GONE);
         tvSteamDlStatus.setVisibility(View.GONE);
-        btnSteamDl.setOnClickListener(v -> {
-            final android.content.Context appCtx = requireContext().getApplicationContext();
-            final android.app.Activity act = requireActivity();
-            final android.os.Handler mainH = new android.os.Handler(android.os.Looper.getMainLooper());
-            final float dp = getResources().getDisplayMetrics().density;
-
-            final boolean manifestOnly = false;  // manifest-only PASSED on device — now do the real download
-
-            android.widget.LinearLayout box = new android.widget.LinearLayout(act);
-            box.setOrientation(android.widget.LinearLayout.VERTICAL);
-            int pad = (int) (16 * dp);
-            box.setPadding(pad, pad, pad, 0);
-            // Instance name → the game downloads into instances/<name> and becomes launchable.
-            final android.widget.EditText etInstance = new android.widget.EditText(act);
-            etInstance.setHint("Instance name (e.g. RimWorld 1.5)");
-            etInstance.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                    | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-            final android.widget.EditText etUser = new android.widget.EditText(act);
-            etUser.setHint("Steam username");
-            etUser.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                    | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-            final android.widget.EditText etPass = new android.widget.EditText(act);
-            etPass.setHint("Steam password");
-            etPass.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                    | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-            // Manifest = game version. PriDroid currently supports RimWorld 1.5 only (Steam "public"
-            // is already 1.6). Blank → recommended 1.5 build; a number → pin a specific build.
-            final android.widget.EditText etManifest = new android.widget.EditText(act);
-            etManifest.setHint("Manifest ID — blank = recommended 1.5");
-            etManifest.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-            box.addView(etInstance);
-            box.addView(etUser);
-            box.addView(etPass);
-            box.addView(etManifest);
-
-            new com.google.android.material.dialog.MaterialAlertDialogBuilder(act)
-                    .setTitle("Steam download spike")
-                    .setMessage((manifestOnly ? "MANIFEST-ONLY test. " : "")
-                            + "PriDroid currently works with RimWorld 1.5 (Steam 'latest' is already 1.6). "
-                            + "Logs in (approve in Steam Mobile / enter code), then downloads the RimWorld 1.5 "
-                            + "Linux build into the named instance.")
-                    .setView(box)
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Start", (d, w) -> {
-                        String u = etUser.getText().toString().trim();
-                        String p = etPass.getText().toString();
-                        String name = etInstance.getText().toString().trim();
-                        if (name.isEmpty()) {
-                            android.widget.Toast.makeText(appCtx, "Enter an instance name", android.widget.Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        long manifestId = 0L;   // 0 = latest
-                        try {
-                            String mt = etManifest.getText().toString().trim();
-                            if (!mt.isEmpty()) manifestId = Long.parseLong(mt);
-                        } catch (NumberFormatException ignored) { /* blank/invalid → latest */ }
-                        final long manifestIdF = manifestId;
-                        mainH.post(() -> {
-                            tvSteamDlStatus.setVisibility(View.VISIBLE);
-                            tvSteamDlStatus.setText("Steam: connecting…");
-                        });
-                        // Advanced/debug downloader: no version toggle here — defaults to 1.5 (the
-                        // main DownloadFragment carries the 1.5/1.6 selector). A manifest id override
-                        // still pins any specific build.
-                        new Thread(new com.pridroid.SteamDownloadSpike(u, p, name, manifestOnly, manifestIdF,
-                                com.pridroid.SteamDownloadSpike.Version.V1_5,
-                                new com.pridroid.SteamDownloadSpike.Listener() {
-                            @Override public java.util.concurrent.CompletableFuture<String> requestSteamGuardCode(boolean prevWrong, String email) {
-                                final java.util.concurrent.CompletableFuture<String> fut = new java.util.concurrent.CompletableFuture<>();
-                                mainH.post(() -> {
-                                    final android.widget.EditText etCode = new android.widget.EditText(act);
-                                    etCode.setHint(email != null ? ("Code emailed to " + email) : "Steam Guard code");
-                                    etCode.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                                            | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-                                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(act)
-                                            .setTitle(prevWrong ? "Code incorrect — try again" : "Enter Steam Guard code")
-                                            .setView(etCode)
-                                            .setCancelable(false)
-                                            .setPositiveButton("OK", (dd, ww) -> fut.complete(etCode.getText().toString().trim()))
-                                            .show();
-                                });
-                                return fut;
-                            }
-                            @Override public void onProgress(String message) {
-                                mainH.post(() -> tvSteamDlStatus.setText(message));
-                            }
-                            @Override public void onDone(String message) {
-                                mainH.post(() -> tvSteamDlStatus.setText("Done: " + message));
-                            }
-                        }), "SteamDownloadSpike").start();
-                    })
-                    .show();
-        });
 
         // (Steam Cloud saves moved out of debug into its own screen: drawer -> "Steam Cloud saves"
         //  = CloudSavesFragment. The old debug spike button here was removed.)

@@ -25,11 +25,6 @@
         android:label="@string/nav_new_instance" />
 
     <fragment
-        android:id="@+id/download_fragment"
-        android:name="com.pridroid.fragments.DownloadFragment"
-        android:label="@string/nav_download_mods" />
-
-    <fragment
         android:id="@+id/cloud_saves_fragment"
         android:name="com.pridroid.fragments.CloudSavesFragment"
         android:label="@string/nav_cloud_saves" />
@@ -49,6 +44,21 @@
         android:name="com.pridroid.fragments.WikiFragment"
         android:label="@string/nav_wiki" />
 
+    <!-- Steam: the shared sign-in, then Game (download) / DLC (switches) / Mods (Workshop download
+         by id). The bottom bar's Game tab. -->
+    <fragment
+        android:id="@+id/steam_fragment"
+        android:name="com.pridroid.fragments.SteamFragment"
+        android:label="@string/steam_title" />
+
+    <!-- The Prison Architect Steam Workshop in a WebView; its queue goes to the Steam screen's Mods
+         tab (action_download_game with SteamFragment.ARG_MOD_IDS). In the bottom bar. -->
+    <fragment
+        android:id="@+id/workshop_fragment"
+        android:name="com.pridroid.fragments.WorkshopFragment"
+        android:label="@string/workshop_menu" />
+
+    <!-- GOG sign-in and download; from the drawer and the launcher's empty-state card. -->
     <fragment
         android:id="@+id/gog_login_fragment"
         android:name="com.pridroid.fragments.GogLoginFragment"
@@ -81,10 +91,7 @@
         app:destination="@id/new_instance_fragment" />
 
     <action android:id="@+id/action_download_game"
-        app:destination="@id/download_fragment" />
-
-    <action android:id="@+id/action_download_mods"
-        app:destination="@id/download_fragment" />
+        app:destination="@id/steam_fragment" />
 
     <action android:id="@+id/action_cloud_saves"
         app:destination="@id/cloud_saves_fragment" />

@@ -1,42 +1,41 @@
 package com.pridroid;
 
+import android.content.Context;
 import android.util.Log;
 
-import androidx.annotation.NonNull;
-
-import in.dragonbra.javasteam.depotdownloader.DepotDownloader;
-import in.dragonbra.javasteam.depotdownloader.IDownloadListener;
-import in.dragonbra.javasteam.depotdownloader.data.AppItem;
-import in.dragonbra.javasteam.depotdownloader.data.DownloadItem;
-import in.dragonbra.javasteam.depotdownloader.data.PubFileItem;
+import in.dragonbra.javasteam.enums.EDepotFileFlag;
 import in.dragonbra.javasteam.enums.EResult;
-import in.dragonbra.javasteam.steam.authentication.AuthPollResult;
-import in.dragonbra.javasteam.steam.authentication.AuthSessionDetails;
-import in.dragonbra.javasteam.steam.authentication.CredentialsAuthSession;
-import in.dragonbra.javasteam.steam.authentication.IAuthenticator;
-import in.dragonbra.javasteam.steam.authentication.SteamAuthentication;
+import in.dragonbra.javasteam.steam.cdn.Client;
+import in.dragonbra.javasteam.steam.cdn.Server;
 import in.dragonbra.javasteam.steam.handlers.steamapps.License;
 import in.dragonbra.javasteam.steam.handlers.steamapps.PICSProductInfo;
 import in.dragonbra.javasteam.steam.handlers.steamapps.PICSRequest;
 import in.dragonbra.javasteam.steam.handlers.steamapps.SteamApps;
+import in.dragonbra.javasteam.steam.handlers.steamapps.callback.DepotKeyCallback;
 import in.dragonbra.javasteam.steam.handlers.steamapps.callback.LicenseListCallback;
 import in.dragonbra.javasteam.steam.handlers.steamapps.callback.PICSProductInfoCallback;
 import in.dragonbra.javasteam.steam.handlers.steamapps.callback.PICSTokensCallback;
-import in.dragonbra.javasteam.types.AsyncJobMultiple;
-import in.dragonbra.javasteam.types.KeyValue;
-import in.dragonbra.javasteam.steam.handlers.steamuser.LogOnDetails;
+import in.dragonbra.javasteam.steam.handlers.steamcontent.CDNAuthToken;
+import in.dragonbra.javasteam.steam.handlers.steamcontent.SteamContent;
 import in.dragonbra.javasteam.steam.handlers.steamuser.SteamUser;
 import in.dragonbra.javasteam.steam.handlers.steamuser.callback.LoggedOnCallback;
 import in.dragonbra.javasteam.steam.steamclient.SteamClient;
 import in.dragonbra.javasteam.steam.steamclient.callbackmgr.CallbackManager;
 import in.dragonbra.javasteam.steam.steamclient.callbacks.ConnectedCallback;
 import in.dragonbra.javasteam.steam.steamclient.callbacks.DisconnectedCallback;
-import in.dragonbra.javasteam.util.log.DefaultLogListener;
-import in.dragonbra.javasteam.util.log.LogManager;
+import in.dragonbra.javasteam.types.AsyncJobMultiple;
+import in.dragonbra.javasteam.types.ChunkData;
+import in.dragonbra.javasteam.types.DepotManifest;
+import in.dragonbra.javasteam.types.FileData;
+import in.dragonbra.javasteam.types.KeyValue;
 
 import com.pridroid.game.GameInstanceManager;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -46,104 +45,86 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
+
+import kotlinx.coroutines.Deferred;
+import kotlinx.coroutines.GlobalScope;
 
 /**
- * SPIKE — Milestone 1 of the in-app Steam downloader (memory in_app_game_downloader.md).
+ * The Steam side of PriDroid: sign in, read the account's licences, and download the Steam (Linux
+ * 64-bit) build of Prison Architect into a new instance. Ported from ValDroid's downloader; the
+ * RimWorld-era version this replaces (pinned 1.5 manifests, DLC zips, logged-in Workshop mode) is gone.
  *
- * Proves JavaSteam's high-level {@link DepotDownloader} can fetch the RimWorld (Linux) depot
- * ON THE DEVICE: log in (credentials → Steam-Mobile approval push, same as Milestone 0), receive
- * the account's licenses, then run DepotDownloader for the RimWorld Linux depot. The downloader
- * fetches the manifest, the (ownership-gated) depot key, downloads + decompresses the CDN chunks
- * (VZip via xz / VZstd via zstd-jni) and lays them out under an absolute install dir.
+ * <p>Two modes, one sign-in path:
+ * <ul>
+ *   <li>{@link #signIn} - log on (a saved session, or the password approved in Steam Mobile / a Steam
+ *       Guard code, see {@link SteamLogin}), read which of Prison Architect and its DLC the account
+ *       owns, store the DLC list (SteamOwnedDlc) and log off. With "Remember" the session is saved.</li>
+ *   <li>the constructor - the same, then download app {@value #APP_ID}: the Linux 64-bit game depot
+ *       ({@value #LINUX_DEPOT}, about 525 MB) at the newest public manifest, plus any Linux depot
+ *       of an owned DLC that PICS lists under the base app (its "dlcappid"). Every depot PICS shows is
+ *       logged, so a real run tells whether DLC have depots of their own at all.</li>
+ * </ul>
  *
- * NO token storage: the refresh token is kept ONLY in memory (a field) for this run, never written
- * to disk — exactly per the project constraint. The in-memory copy lets us re-logon transparently
- * after a transient CM disconnect WITHOUT another Steam Mobile approval.
+ * <p>Where the files go, as in RimDroid: the depots download into a staging folder in the app's own
+ * storage (files/steam_staging/233453_&lt;build&gt;), are packed into
+ * /Download/PriDroid/prison_architect_steam_&lt;build&gt;.zip (written as .part, renamed when complete),
+ * the staging folder goes, and the instance is installed from that zip by the same code a zip picked
+ * by hand goes through (InstallerService.installFromZip). The zip stays as the player's pristine copy:
+ * a later download of the same build skips straight to installing from it.
  *
- * Resilience: the first on-device test failed because the CM websocket dropped (the app was briefly
- * backgrounded for the Steam Mobile approval) and we gave up on the first disconnect. Now we
- * reconnect + retry the download up to {@link #MAX_DOWNLOAD_ATTEMPTS} times. The download params
- * mirror the user's known-good DepotDownloader command exactly (explicit depot + manifest) to
- * remove the DLC-depot iteration and the manifest-version-resolution round trip.
+ * <p>Resume: a per-depot list of fully written files in the staging folder lets the next run of the
+ * same build skip them, whatever instance name it is given; files already there with the manifest's
+ * SHA-1 are kept too. Staging folders of older builds are dropped, since only the newest public build
+ * is ever downloaded. No instance folder exists until the install, so nothing half-done shows up in
+ * the launcher.
  *
- * Run on a BACKGROUND thread (blocks in a callback loop + awaitCompletion). Pure network client.
+ * <p>Chunks are fetched by our own small worker pool instead of JavaSteam's DepotDownloader, which
+ * pre-allocates every file and buffers chunks in parallel and ran out of heap on multi-GB games in
+ * ValDroid. The CM connection is re-established on a drop (the Steam Mobile approval excursion is the
+ * usual cause) and the download retried up to {@link #MAX_DOWNLOAD_ATTEMPTS} times.
+ *
+ * <p>Never logged: the password, the refresh token, the SteamID. Run on a BACKGROUND thread.
  */
-public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancellable {
+public class SteamDownloadSpike implements Runnable, Cancellable {
 
     private static final String TAG = "PriDroid/SteamDL";
 
-    /** RimWorld on Steam, mirroring `DepotDownloader -app 294100 -depot 294103 -manifest …`. */
-    public static final int RIMWORLD_APP_ID = 294100;
-    private static final int RIMWORLD_LINUX_DEPOT = 294103;
-    // PriDroid currently targets RimWorld 1.5 ONLY. The Steam "public" branch is now 1.6, so we do
-    // NOT auto-resolve "latest" (that would pull 1.6). Default = the LAST stable (non-unstable) 1.5
-    // manifest for depot 294103 (newest 1.5 build, all bugfixes). 1.5 is frozen now that 1.6 shipped,
-    // so this stays "latest stable 1.5". Advanced users can override with a specific manifest id
-    // (older public 1.5 builds, newest→oldest, are listed in memory/in_app_game_downloader.md).
-    private static final long RIMWORLD_1_5_MANIFEST = 2197714010033731403L;
-
-    /** Target game version. 1.5 pins the frozen manifest (Steam "public" is now 1.6, so "latest"
-     *  would silently pull 1.6). 1.6 uses "latest" = the current public branch = 1.6, so no manifest
-     *  id needs hard-coding — an empty manifest list resolves to the newest build. */
-    public enum Version { V1_5, V1_6 }
-
-    /**
-     * Pin DLC to the last 1.5 build too — otherwise DepotDownloader pulls "latest" (= 1.6), which is
-     * a version mismatch with the 1.5 base game. Keyed by the DLC's Linux DEPOT id (resolved from base
-     * app 294100; it's printed in the debug log as the "DLC depot map="). Fill each from SteamDB:
-     * app 294100 → Depots → the DLC's Linux depot → its last 1.5 manifest (newest manifest dated just
-     * before the 1.6 switch). Any depot NOT listed here falls back to latest. RimWorld DLC app ids for
-     * reference: Royalty 1149640, Ideology 1392840, Biotech 1826140, Anomaly 2380740.
-     */
-    private static final java.util.Map<Integer, Long> DLC_DEPOT_1_5_MANIFEST = new java.util.HashMap<>();
-    static {
-        // Linux depot (under base app 294100) → last 1.5 manifest. Provided by the maintainer from SteamDB.
-        DLC_DEPOT_1_5_MANIFEST.put(1149643, 7489971535168711930L);   // Royalty  (app 1149640)
-        DLC_DEPOT_1_5_MANIFEST.put(294108,  8829858508882856102L);   // Ideology (app 1392840)
-        DLC_DEPOT_1_5_MANIFEST.put(367686,  8944803661678388929L);   // Biotech  (app 1826140)
-        DLC_DEPOT_1_5_MANIFEST.put(294112,  6055297988647927242L);   // Anomaly  (app 2380740)
-    }
+    /** Prison Architect on Steam. */
+    public static final int APP_ID = 233450;
+    /** Its Linux 64-bit game depot (DepotDownloader -app 233450 -os linux -osarch 64 fetches only this). */
+    public static final int LINUX_DEPOT = 233453;
 
     private static final int MAX_DOWNLOAD_ATTEMPTS = 3;
     /** Re-tries of the INITIAL sign-in if the CM connection drops mid-approval (Steam-Mobile excursion). */
     private static final int MAX_AUTH_ATTEMPTS = 3;
+    /** Reconnects of one operation in all, so a connection that never holds cannot loop forever. */
+    private static final int MAX_RECONNECTS = 8;
 
     public interface Listener {
         /** Steam Guard code prompt (only if the account is not approved via the Steam Mobile push). */
         CompletableFuture<String> requestSteamGuardCode(boolean previousWrong, String email);
         /** Human-readable progress line for an on-screen status view (NOT a toast). */
         void onProgress(String message);
-        /** Overall depot progress 0..100 (for a determinate progress bar). Default no-op so older
-         *  listeners (e.g. the debug button) need not implement it. */
+        /** Overall progress 0..100 (for a determinate progress bar). */
         default void onPercent(int percent) {}
         /** Terminal message (success or error). */
         void onDone(String message);
     }
 
-    /** A downloadable DLC: its own Steam app id + a display/file name. */
-    public static final class Dlc {
-        public final int appId;
-        public final String name;
-        public Dlc(int appId, String name) { this.appId = appId; this.name = name; }
-    }
+    // Chunks in flight. The wall clock of a depot download is CDN round-trips, not disk or CPU, so a
+    // dozen requests at once multiplies throughput; memory stays at one chunk buffer per worker.
+    private static final int MAX_WORKERS = 12;
+    /** Steam's CDN edge nodes 503 under load; retry patiently on another server rather than fail. */
+    private static final int MAX_CHUNK_TRIES = 30;
 
-    // Concurrency caps for DepotDownloader (library defaults are 8/8). JavaSteam's VZipUtil keeps an
-    // 8 MB decompression buffer in a ThreadLocal, which lives as long as the pooled thread does — so
-    // every additional worker thread permanently costs 8 MB of Java heap. On budget phones (256 MB
-    // heap cap) the defaults walk into OutOfMemoryError partway through a depot download and leave an
-    // unlaunchable half-copy of the game (reported twice, 2026-07-25). Fewer workers = fewer live
-    // buffers; costs some download speed, which is a good trade for finishing at all.
-    private static final int DL_MAX_DOWNLOADS  = 4;   // concurrent chunk downloads
-    private static final int DL_MAX_DECOMPRESS = 2;   // concurrent chunk decompressions
-
-    private final String username, password;
-    private final String instanceName;   // GAME mode: download lands in instances/<name>
-    private final String installDir;      // GAME mode: ABSOLUTE path = AppStorage.getInstanceDir(name)
-    private final boolean manifestOnly;
-    private final long manifestId;        // 0 = default to the recommended 1.5 build; >0 = pin this build
-    private final Version version;        // which RimWorld version to fetch (base game + DLC pinning)
-    private final List<Dlc> dlcs;         // DLC mode (non-null) → download these into /Download/PriDroid as zips
-    private final List<Long> workshopIds; // MODS mode (non-null) → download these Workshop items (logged-in)
+    private final Context appCtx;
+    private final SteamLogin login;
+    private final boolean signInOnly;
+    private final String instanceName;   // GAME mode: the instance installed from the zip
     private final Listener listener;
 
     private SteamClient steamClient;
@@ -151,68 +132,40 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     private SteamUser steamUser;
     private List<License> licenseList;
 
-    // In-memory session (never persisted) — reused to re-logon after a reconnect without re-approval.
-    private volatile String accountName;
-    private volatile String refreshToken;
-
     private volatile boolean running;
-    private volatile Thread workerThread;          // the depot-download thread (interrupted on cancel)
-    private volatile boolean cancelled;            // user requested cancel
+    private volatile Thread workerThread;          // the job thread (interrupted on cancel)
+    private volatile boolean cancelled;
     private volatile boolean doneEmitted;          // ensure exactly one terminal onDone
-    private volatile boolean downloadStarted;     // a download attempt is queued/running this connection
-    private volatile boolean downloadInProgress;   // a DepotDownloader is actively running
-    private volatile boolean downloadCompleted;    // succeeded — stop everything
-    private volatile Throwable lastError;          // set by onDownloadFailed; checked after awaitCompletion
-    private int downloadAttempts;
-    private int authAttempts;                      // initial-sign-in attempts (drops during approval)
+    private volatile boolean jobStarted;           // a job is queued/running this connection
+    private volatile boolean jobInProgress;
+    private volatile boolean jobCompleted;         // succeeded or gave up for good — stop everything
+    private volatile Throwable lastError;
+    /** Steam build id of the public branch being downloaded (for the log). */
+    private volatile long buildId;
+    private int attempts;
+    private int authAttempts;
+    private int reconnects;
 
-    /** GAME mode: download RimWorld into instances/&lt;name&gt; and make it launchable. */
-    public SteamDownloadSpike(String username, String password, String instanceName,
-                              boolean manifestOnly, long manifestId, Version version, Listener listener) {
-        this.username = username;
-        this.password = password;
+    /** GAME mode: download Prison Architect, save it as a zip in /Download/PriDroid, install &lt;name&gt; from it. */
+    public SteamDownloadSpike(Context context, SteamLogin login, String instanceName, Listener listener) {
+        this.appCtx = context.getApplicationContext();
+        this.login = login;
+        this.signInOnly = false;
         this.instanceName = instanceName;
-        // Download straight into the instance's game dir; once RimWorldLinux lands there,
-        // GameInstance.isInstalled() is true and it becomes launchable.
-        this.installDir = AppStorage.requireSingleton().getInstanceDir(instanceName).getAbsolutePath();
-        this.manifestOnly = manifestOnly;
-        this.manifestId = manifestId;
-        this.version = version != null ? version : Version.V1_5;
-        this.dlcs = null;
-        this.workshopIds = null;
         this.listener = listener;
     }
 
-    // DLC + MODS share one private ctor (separate public 4-arg ctors would clash on erasure:
-    // both List<Dlc> and List<Long> erase to List). Use the factories below.
-    private SteamDownloadSpike(String username, String password,
-                               List<Dlc> dlcs, List<Long> workshopIds, Version version, Listener listener) {
-        this.username = username;
-        this.password = password;
-        this.dlcs = dlcs;
-        this.workshopIds = workshopIds;
-        this.listener = listener;
+    private SteamDownloadSpike(Context context, SteamLogin login, Listener listener) {
+        this.appCtx = context.getApplicationContext();
+        this.login = login;
+        this.signInOnly = true;
         this.instanceName = null;
-        this.installDir = null;
-        this.manifestOnly = false;
-        this.manifestId = 0L;
-        this.version = version != null ? version : Version.V1_5;
+        this.listener = listener;
     }
 
-    /** DLC mode: download each owned DLC and pack it into a zip under /Download/PriDroid. */
-    public static SteamDownloadSpike forDlc(String username, String password, List<Dlc> dlcs,
-                                            Version version, Listener listener) {
-        return new SteamDownloadSpike(username, password, dlcs, null, version, listener);
-    }
-
-    /**
-     * MODS mode: download public Workshop items by id → zips. Needs a LOGGED-IN account (Workshop UGC
-     * content download is not available anonymously in JavaSteam's DepotDownloader — it hangs resolving
-     * the UGC; same as `depotdownloader -app 294100 -pubfile <id>`, which runs under your account).
-     */
-    public static SteamDownloadSpike forMods(String username, String password, List<Long> workshopIds, Listener listener) {
-        // Workshop items resolve their own content version — no base-game manifest pin needed.
-        return new SteamDownloadSpike(username, password, null, workshopIds, Version.V1_5, listener);
+    /** SIGN-IN mode: log on, refresh the owned-DLC list (and save the session with "Remember"). */
+    public static SteamDownloadSpike signIn(Context context, SteamLogin login, Listener listener) {
+        return new SteamDownloadSpike(context, login, listener);
     }
 
     private void progress(String m) {
@@ -227,25 +180,21 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         if (listener != null) listener.onDone(m);
     }
 
-    /** {@link Cancellable}: stop the running download — break the blocking await + the CM loop. */
+    /** {@link Cancellable}: stop — break the blocking waits and the CM loop. */
     @Override
     public void cancel() {
         cancelled = true;
         running = false;
-        downloadCompleted = true;            // prevent the disconnect handler from reconnecting/retrying
+        jobCompleted = true;                 // prevent the disconnect handler from reconnecting/retrying
         Thread w = workerThread;
-        if (w != null) w.interrupt();        // break DepotDownloader's awaitCompletion()
+        if (w != null) w.interrupt();
         try { if (steamClient != null) steamClient.disconnect(); } catch (Throwable ignored) {}
-        done("Download cancelled.");
+        done(signInOnly ? "Sign-in cancelled." : "Download cancelled.");
     }
 
     @Override
     public void run() {
         try {
-            LogManager.addListener(new DefaultLogListener());
-
-            // Default client (same as the proven Milestone-0 auth spike). Depot CDN chunks are
-            // downloaded by DepotDownloader's own ktor client, so no custom HTTP config is needed.
             steamClient = new SteamClient();
             manager = new CallbackManager(steamClient);
             steamUser = steamClient.getHandler(SteamUser.class);
@@ -256,602 +205,914 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
             manager.subscribe(LicenseListCallback.class, this::onLicenseList);
 
             running = true;
-            progress("Tip: stay on ONE network (Wi-Fi or mobile) until the download finishes — "
-                    + "switching mid-download can drop the sign-in.");
+            if (!signInOnly)
+                progress("Tip: stay on ONE network (Wi-Fi or mobile) until the download finishes — "
+                        + "switching mid-download can drop the sign-in.");
             progress("Connecting to Steam...");
             steamClient.connect();
             while (running) {
                 manager.runWaitCallbacks(1000L);
             }
-            Log.i(TAG, "Spike loop ended");
-            // Safety net: never leave the UI stuck in "downloading" if the loop ended without a
-            // terminal result (e.g. a disconnect path that set running=false but did not call done()).
-            if (!doneEmitted) done("Stopped before finishing — please try again.");
+            // The download is in, and packing + installing need no Steam: a connection drop during
+            // them ends the loop above, so wait for the job here rather than report it as stopped.
+            Thread job = workerThread;
+            if (job != null && jobCompleted && !cancelled && job != Thread.currentThread()) {
+                try { job.join(); } catch (InterruptedException ignored) { }
+            }
+            // Safety net: never leave the UI stuck in "busy" if the loop ended without a result.
+            if (!doneEmitted) done("Stopped before finishing — please try again (connection lost).");
         } catch (Throwable t) {
             Log.e(TAG, "SteamDownloadSpike crashed", t);
             done("crash: " + t);
         } finally {
-            // ALWAYS tear the connection down on the way out. Otherwise a failed/finished session
-            // (e.g. auth cancelled when the device switched Wi-Fi↔mobile) leaves an ORPHANED
-            // SteamClient whose background ktor/reader thread keeps running; when the network then
-            // changes its socket dies and the coroutine throws an UNCAUGHT exception on its own
-            // thread — which hard-crashes the whole app (not caught by any try/catch here, never
-            // logged). Disconnecting here cancels those coroutines cleanly so nothing is left to die.
+            // ALWAYS tear the connection down on the way out: an orphaned SteamClient keeps a ktor
+            // reader thread whose socket dies on the next network change and throws an UNCAUGHT
+            // exception on its own thread, which takes the whole app down.
             try { if (steamClient != null) steamClient.disconnect(); } catch (Throwable ignored) {}
         }
     }
 
     private void onConnected(ConnectedCallback cb) {
+        if (!login.isCurrent()) {
+            done("Sign-in failed: " + login.signInAgain());
+            running = false;
+            return;
+        }
         try {
-            // Reconnect path: reuse the in-memory token, no second Steam Mobile approval.
-            if (refreshToken != null) {
-                progress("Reconnected. Logging on with cached session...");
-                logOnWithToken();
-                return;
+            if (!login.hasToken()) {
+                authAttempts++;
+                progress("Connected. Authenticating with Steam...");
+            } else {
+                progress("Logging in with the Steam session...");
             }
-
-            progress("Connected. Authenticating '" + username + "'...");
-            authAttempts++;
-            AuthSessionDetails details = new AuthSessionDetails();
-            details.username = username;
-            details.password = password;
-            details.persistentSession = false;          // do NOT persist — ephemeral token, no storage
-            details.deviceFriendlyName = "PriDroid";
-            details.authenticator = new PushAuthenticator();
-
-            CredentialsAuthSession session =
-                    new SteamAuthentication(steamClient).beginAuthSessionViaCredentials(details).get();
-            progress("Approve the sign-in in your Steam Mobile app...");
-
-            AuthPollResult poll = session.pollingWaitForResult().get();
-            accountName = poll.getAccountName();
-            refreshToken = poll.getRefreshToken();       // kept in memory only
-            Log.i(TAG, "AUTH OK: account=" + accountName
-                    + " tokenLen=" + (refreshToken == null ? 0 : refreshToken.length()));
-            logOnWithToken();
+            var details = login.logOnDetails(steamClient, listener, 149);
+            if (!cancelled) steamUser.logOn(details);
         } catch (Throwable t) {
-            Log.e(TAG, "Auth failed", t);
             // A CancellationException here = the CM connection DROPPED while we waited for the Steam
-            // Mobile approval (e.g. the user briefly switched to the Steam app to approve), NOT a real
-            // auth failure (wrong password / declined). Treat it as a transient drop: keep `running`
-            // true so onDisconnected reconnects and re-runs the sign-in (a fresh approval push), up to
-            // MAX_AUTH_ATTEMPTS. Only give up on a genuine failure or once attempts are exhausted.
+            // Mobile approval (the player switched to the Steam app to approve), not a real auth
+            // failure. Keep `running` so onDisconnected reconnects and asks again, up to MAX_AUTH_ATTEMPTS.
             boolean connectionDropped =
                     (t instanceof java.util.concurrent.CancellationException)
                             || (t.getCause() instanceof java.util.concurrent.CancellationException);
             if (connectionDropped && !cancelled && authAttempts < MAX_AUTH_ATTEMPTS) {
                 progress("Sign-in interrupted by a connection drop — reconnecting and asking you to "
                         + "approve again (attempt " + authAttempts + "/" + MAX_AUTH_ATTEMPTS + ")…");
-                // running stays true → onDisconnected reconnects → onConnected re-runs the sign-in.
             } else {
-                done("auth error: " + describe(t));
+                done("Steam sign-in failed: " + SteamLogin.authError(t));
                 running = false;
             }
         }
-    }
-
-    private void logOnWithToken() {
-        LogOnDetails lod = new LogOnDetails();
-        lod.setUsername(accountName);
-        lod.setAccessToken(refreshToken);
-        lod.setLoginID(149);
-        progress("Logging in...");
-        steamUser.logOn(lod);
     }
 
     private void onDisconnected(DisconnectedCallback cb) {
         Log.i(TAG, "Disconnected (userInitiated=" + cb.isUserInitiated() + ")");
-        // Stop for good on a user-initiated disconnect, on success, or once retries are exhausted.
-        if (cb.isUserInitiated() || downloadCompleted || downloadAttempts >= MAX_DOWNLOAD_ATTEMPTS
-                || (refreshToken == null && authAttempts >= MAX_AUTH_ATTEMPTS)) {
+        if (cb.isUserInitiated() || jobCompleted || attempts >= MAX_DOWNLOAD_ATTEMPTS
+                || (!login.hasToken() && authAttempts >= MAX_AUTH_ATTEMPTS)
+                || ++reconnects > MAX_RECONNECTS) {
             running = false;
-            if (!downloadCompleted && !cb.isUserInitiated()) {
-                done("connection lost; gave up after " + downloadAttempts + " attempt(s). "
+            if (!jobCompleted && !cb.isUserInitiated()) {
+                done("Connection lost; gave up after " + attempts + " attempt(s). "
                         + (lastError != null ? describe(lastError) : ""));
             }
             return;
         }
-        // Transient drop mid-download — reconnect and let onLicenseList re-trigger the attempt.
-        progress("Connection lost — reconnecting (attempt " + (downloadAttempts + 1) + ")...");
-        downloadStarted = false;
+        // Transient drop — reconnect and let onLicenseList start the job again.
+        progress("Connection lost — reconnecting (attempt " + (attempts + 1) + ")...");
+        jobStarted = false;
         try { Thread.sleep(2000L); } catch (InterruptedException ignored) {}
         if (!running) return;   // cancelled while waiting to reconnect
-        steamClient.connect();   // → onConnected reuses the cached token (no re-approval)
+        steamClient.connect();   // → onConnected reuses the token from this run (no re-approval)
     }
 
     private void onLoggedOn(LoggedOnCallback cb) {
         if (cb.getResult() != EResult.OK) {
-            done("logOn failed: " + cb.getResult());
+            done("Sign-in failed: " + login.logonRejected(cb.getResult()));
             running = false;
             return;
         }
-        progress("Logged on. Waiting for license list...");
-        // The download starts in onLicenseList (DepotDownloader needs the account's licenses).
+        if (cancelled) return;
+        String message = login.logonSucceeded();
+        if (message != null) progress(message);
+        progress("Logged on. Waiting for the licence list...");
     }
 
     private void onLicenseList(LicenseListCallback cb) {
         if (cb.getResult() != EResult.OK) {
-            done("license list failed: " + cb.getResult());
+            done("Licence list failed: " + cb.getResult());
             running = false;
             return;
         }
         licenseList = cb.getLicenseList();
-        progress("Got " + (licenseList == null ? 0 : licenseList.size()) + " licenses.");
+        progress("Got " + (licenseList == null ? 0 : licenseList.size()) + " licences.");
 
-        // Start exactly one download attempt per (re)connect; never while one is in flight or done.
-        if (downloadStarted || downloadInProgress || downloadCompleted) return;
-        downloadStarted = true;
-        Runnable job = (workshopIds != null) ? this::downloadMods
-                : (dlcs != null) ? this::downloadDlcs : this::download;
-        Thread t = new Thread(job, "rd-depot-dl");
-        workerThread = t;            // tracked so cancel() can interrupt the blocking download
+        // Start exactly one job per (re)connect; never while one is in flight or done.
+        if (jobStarted || jobInProgress || jobCompleted) return;
+        jobStarted = true;
+        Thread t = new Thread(signInOnly ? this::checkAccount : this::download, "pd-steam-job");
+        workerThread = t;
         t.start();
     }
 
-    /**
-     * DLC mode: resolve ownership + the DLC's base-app (294100) Linux depots from PICS, then for each
-     * OWNED selected DLC download its depot(s) (via the base app) into a temp work dir and pack it into
-     * /Download/PriDroid/&lt;name&gt;.zip — a portable archive the smart importer later unwraps into an
-     * instance. Unowned DLC are skipped WITHOUT attempting a download (so they can't hang the flow).
-     */
-    private void downloadDlcs() {
-        downloadInProgress = true;
-        downloadCompleted = true;   // DLC mode is single-pass; disconnect handler won't retry it
-        AppStorage storage = AppStorage.requireSingleton();
-        File downloadsDir = storage.getDownloadsDir();
-        File tmpRoot = new File(storage.getCachePath(), "dlc_work");
-        int ok = 0, skipped = 0;
-        try {
-            if (!downloadsDir.exists() && !downloadsDir.mkdirs()) {
-                done("Cannot create downloads folder: " + downloadsDir
-                        + " (grant All-files access?)");
-                running = false;
-                return;
-            }
+    // =========================================================================
+    // OWNERSHIP (both modes)
+    // =========================================================================
 
-            // RimWorld DLC depots live UNDER the base app 294100 (with a dlcappid), NOT under the DLC's
-            // own app id (downloading by DLC app id → "Couldn't find any depots"). Resolve from PICS:
-            // which app ids the account owns + which base-app linux depots belong to each DLC.
-            Set<Integer> ownedAppIds = new HashSet<>();
-            Map<Integer, List<Integer>> dlcDepots = new HashMap<>();
-            progress("Resolving DLC info from Steam...");
-            resolveDlcInfo(ownedAppIds, dlcDepots);
+    /** One depot of app 233450 as PICS describes it. */
+    private static final class DepotInfo {
+        final int id, dlcAppId;
+        final String os, arch;
+        final long gid;   // public manifest, 0 = none
+        DepotInfo(int id, int dlcAppId, String os, String arch, long gid) {
+            this.id = id; this.dlcAppId = dlcAppId; this.os = os; this.arch = arch; this.gid = gid;
+        }
+        boolean linux64() {
+            return (os.isEmpty() || os.contains("linux")) && (arch.isEmpty() || arch.equals("64"));
+        }
+    }
 
-            for (Dlc d : dlcs) {
-                if (!running) { progress("Aborted (disconnected)."); break; }
-                if (!ownedAppIds.contains(d.appId)) {
-                    progress("• " + d.name + " — not owned on this account, skipping.");
-                    skipped++;
-                    continue;
-                }
-                List<Integer> depots = dlcDepots.get(d.appId);
-                if (depots == null || depots.isEmpty()) {
-                    progress("✗ " + d.name + " — no Linux depot found.");
-                    skipped++;
-                    continue;
-                }
-                progress("=== " + d.name + " (app " + d.appId + ", depots " + depots + ") ===");
-                File work = new File(tmpRoot, String.valueOf(d.appId));
-                deleteRecursive(work);
-                if (!work.mkdirs()) { progress("✗ " + d.name + ": cannot create work dir"); skipped++; continue; }
-                lastError = null;
-                boolean got = false;
-                // Version pinning: 1.6 → empty manifests = latest (= public branch 1.6). 1.5 → pin the
-                // frozen 1.5 manifest for EVERY resolved depot (AppItem needs depot[i]↔manifest[i]
-                // parallel); if any depot lacks a known 1.5 pin, fall back to latest for this DLC.
-                List<Long> manifests = new ArrayList<>();
-                if (version == Version.V1_6) {
-                    manifests = List.of();
-                    progress("  (1.6 → downloading LATEST)");
-                } else {
-                    for (Integer dep : depots) {
-                        Long m = DLC_DEPOT_1_5_MANIFEST.get(dep);
-                        if (m == null) { manifests = List.of(); break; }
-                        manifests.add(m);
-                    }
-                    if (manifests.isEmpty()) {
-                        progress("  (no pinned 1.5 manifest for depots " + depots + " → downloading LATEST = 1.6)");
-                    } else {
-                        progress("  (pinned to 1.5 manifests " + manifests + ")");
-                    }
-                }
-                try (DepotDownloader dd = new DepotDownloader(steamClient, licenseList, /* debug */ true,
-                        /* useLanCache */ false, DL_MAX_DOWNLOADS, DL_MAX_DECOMPRESS)) {
-                    dd.addListener(this);
-                    AppItem item = new AppItem(
-                            /* appId */ RIMWORLD_APP_ID,             // DLC depots are under the base app
-                            /* installToGameNameDirectory */ false,
-                            /* installDirectory */ work.getAbsolutePath(),
-                            /* branch */ "public",
-                            /* branchPassword */ "",
-                            /* downloadAllPlatforms */ false,
-                            /* os */ "linux",
-                            /* downloadAllArchs */ false,
-                            /* osArch */ "64",
-                            /* downloadAllLanguages */ false,
-                            /* language */ "english",
-                            /* lowViolence */ false,
-                            /* depot */ depots,           // the DLC's linux depot(s), resolved above
-                            /* manifest */ manifests,     // pinned 1.5 (parallel to depots) or empty = latest
-                            /* verify */ false,
-                            /* downloadManifestOnly */ false);
-                    dd.add(item);
-                    dd.finishAdding();
-                    // Bounded wait: an unowned/odd DLC must never hang the whole flow (and lock the UI).
-                    // A real DLC is a few hundred MB → minutes; 20 min is a safe ceiling.
-                    dd.getCompletion().get(20, java.util.concurrent.TimeUnit.MINUTES);
-                    dd.removeListener(this);
-                    got = lastError == null && containsAboutXml(work);
-                } catch (java.util.concurrent.TimeoutException te) {
-                    progress("✗ " + d.name + ": timed out (20 min) — skipping");
-                    lastError = te;
-                } catch (Throwable t) {
-                    Log.e(TAG, "DLC " + d.appId + " download crashed", t);
-                    lastError = t;
-                }
-                if (got) {
-                    try {
-                        // Tag the archive with the game version it was downloaded for (e.g.
-                        // "Biotech_1.5.zip") so 1.5 and 1.6 DLC downloads don't get confused.
-                        String verTag = (version == Version.V1_6) ? "_1.6" : "_1.5";
-                        File zip = new File(downloadsDir, sanitizeName(d.name) + verTag + ".zip");
-                        ZipUtil.zipDir(work, zip);
-                        progress("✓ " + d.name + " → " + zip.getAbsolutePath());
-                        ok++;
-                    } catch (Throwable t) {
-                        Log.e(TAG, "zip failed for " + d.name, t);
-                        progress("✗ " + d.name + ": zip failed — " + describe(t));
-                        skipped++;
-                    }
-                } else {
-                    progress("✗ " + d.name + " — not owned or failed"
-                            + (lastError != null ? (": " + describe(lastError)) : ""));
-                    skipped++;
-                }
-                deleteRecursive(work);
-            }
-            done("DLC done: " + ok + " packed, " + skipped + " skipped. Saved to " + downloadsDir);
-        } catch (Throwable t) {
-            Log.e(TAG, "downloadDlcs crashed", t);
-            done("DLC error: " + describe(t));
-        } finally {
-            running = false;
-            downloadInProgress = false;
-            try { steamUser.logOff(); } catch (Throwable ignored) {}
+    /** What one PICS query says about the account and the game. */
+    private static final class Ownership {
+        final Set<Integer> ownedApps = new HashSet<>();
+        final List<DepotInfo> depots = new ArrayList<>();
+        DepotInfo depot(int id) {
+            for (DepotInfo d : depots) if (d.id == id) return d;
+            return null;
         }
     }
 
     /**
-     * One PICS query to learn (1) which app ids the account OWNS (from its license packages' "appids")
-     * and (2) which base-app (294100) Linux depots belong to each DLC (depots carry a "dlcappid").
-     * Runs on the download thread; the main callback loop pumps the responses. Bounded so it can't hang.
+     * One PICS query: the app ids in every licence package the account holds, and the depots of app
+     * 233450 (os, arch, dlcappid, public manifest). Each depot is logged, which is how a first real
+     * run shows whether owned DLC come as depots of their own. Null when Steam did not answer.
      */
-    private void resolveDlcInfo(Set<Integer> ownedAppIds, Map<Integer, List<Integer>> dlcDepots)
-            throws Exception {
+    private Ownership resolveOwnership() {
+        try {
+            SteamApps apps = steamClient.getHandler(SteamApps.class);
+            long appToken = 0L;
+            try {
+                PICSTokensCallback tk = apps.picsGetAccessTokens(
+                        Collections.singletonList(APP_ID), Collections.<Integer>emptyList())
+                        .toFuture().get(30, TimeUnit.SECONDS);
+                Long t = tk.getAppTokens().get(APP_ID);
+                if (t != null) appToken = t;
+            } catch (Throwable ignored) { /* try without a token */ }
+
+            List<PICSRequest> appReqs = Collections.singletonList(new PICSRequest(APP_ID, appToken));
+            List<PICSRequest> pkgReqs = new ArrayList<>();
+            if (licenseList != null)
+                for (License l : licenseList) pkgReqs.add(new PICSRequest(l.getPackageID(), l.getAccessToken()));
+
+            AsyncJobMultiple.ResultSet<PICSProductInfoCallback> rs =
+                    apps.picsGetProductInfo(appReqs, pkgReqs).toFuture().get(90, TimeUnit.SECONDS);
+
+            Ownership o = new Ownership();
+            for (PICSProductInfoCallback cb : rs.getResults()) {
+                for (PICSProductInfo pkg : cb.getPackages().values()) {
+                    for (KeyValue a : pkg.getKeyValues().get("appids").getChildren())
+                        o.ownedApps.add(a.asInteger(0));
+                }
+                PICSProductInfo app = cb.getApps().get(APP_ID);
+                if (app == null) continue;
+                KeyValue depots = app.getKeyValues().get("depots");
+                long build = depots.get("branches").get("public").get("buildid").asLong(0L);
+                if (build > 0) buildId = build;
+                for (KeyValue depot : depots.getChildren()) {
+                    int id;
+                    try { id = Integer.parseInt(depot.getName()); }
+                    catch (NumberFormatException e) { continue; }   // "branches", "baselanguages", ...
+                    String os = lower(depot.get("config").get("oslist").asString());
+                    String arch = lower(depot.get("config").get("osarch").asString());
+                    int dlc = depot.get("dlcappid").asInteger(0);
+                    KeyValue pub = depot.get("manifests").get("public");
+                    String gidStr = pub.get("gid").asString();
+                    if (gidStr == null || gidStr.isEmpty()) gidStr = pub.asString();   // older PICS layout
+                    long gid = 0L;
+                    try { if (gidStr != null && !gidStr.isEmpty()) gid = Long.parseUnsignedLong(gidStr); }
+                    catch (NumberFormatException ignored) { }
+                    o.depots.add(new DepotInfo(id, dlc, os, arch, gid));
+                    String line = "PICS depot " + id + ": os=" + (os.isEmpty() ? "any" : os)
+                            + " arch=" + (arch.isEmpty() ? "any" : arch)
+                            + " dlcappid=" + (dlc > 0 ? String.valueOf(dlc) : "-")
+                            + " manifest=" + (gid != 0L ? "yes" : "no");
+                    Log.i(TAG, line);
+                    if (!signInOnly) progress(line);
+                }
+            }
+            Log.i(TAG, "PICS: " + o.ownedApps.size() + " owned apps, " + o.depots.size()
+                    + " depots of " + APP_ID + ", public build " + buildId);
+            return o;
+        } catch (Throwable t) {
+            Log.w(TAG, "resolveOwnership failed", t);
+            progress("Could not read the licences from Steam: " + describe(t));
+            return null;
+        }
+    }
+
+    /** Store the owned DLC and say what the account owns. */
+    private void recordOwnership(Ownership o) {
+        if (o.ownedApps.isEmpty()) {
+            // No package answered: not "owns nothing". Keep the list from the last good sign-in.
+            progress("Steam listed no licences this time; the owned-DLC list was left as it was.");
+            return;
+        }
+        SteamOwnedDlc.save(appCtx, o.ownedApps);
+        int n = 0;
+        for (SteamOwnedDlc.Dlc d : SteamOwnedDlc.ALL) {
+            boolean owned = o.ownedApps.contains(d.appId);
+            if (owned) n++;
+            progress((owned ? "  ✓ " : "  – ") + d.name + " (" + d.appId + ")");
+        }
+        progress("Owned DLC: " + n + " of " + SteamOwnedDlc.ALL.size() + ".");
+    }
+
+    /** SIGN-IN mode: ownership only, retried in place a few times if Steam does not answer. */
+    private void checkAccount() {
+        jobInProgress = true;
+        try {
+            while (running && !jobCompleted) {
+                attempts++;
+                progress("Reading what this account owns...");
+                Ownership o = resolveOwnership();
+                if (o != null && !o.ownedApps.isEmpty()) {
+                    jobCompleted = true;
+                    recordOwnership(o);
+                    boolean game = o.ownedApps.contains(APP_ID);
+                    done("Signed in. Prison Architect " + (game ? "is" : "is NOT") + " on this account; "
+                            + SteamOwnedDlc.owned(appCtx).size() + " of " + SteamOwnedDlc.ALL.size()
+                            + " DLC owned.");
+                    running = false;
+                    try { steamUser.logOff(); } catch (Throwable ignored) {}
+                    return;
+                }
+                if (attempts >= MAX_DOWNLOAD_ATTEMPTS) {
+                    jobCompleted = true;
+                    done("Signed in, but could not read the licences — try again.");
+                    running = false;
+                    try { steamUser.logOff(); } catch (Throwable ignored) {}
+                    return;
+                }
+                Thread.sleep(3000L);
+            }
+        } catch (InterruptedException cancelled) {
+            // cancel() already reported it.
+        } finally {
+            jobInProgress = false;
+        }
+    }
+
+    // =========================================================================
+    // GAME DOWNLOAD
+    // =========================================================================
+
+    /**
+     * GAME mode job. Every way out of runPipeline is terminal (done/fail); an exception is a transient
+     * failure (CDN, a dropped connection), retried here up to MAX_DOWNLOAD_ATTEMPTS times. If the CM
+     * connection itself dropped, onDisconnected has reconnected by the time the next attempt runs.
+     */
+    private void download() {
+        jobInProgress = true;
+        try {
+            while (running && !jobCompleted) {
+                attempts++;
+                lastError = null;
+                progress("[attempt " + attempts + "] newest public build → instance '" + instanceName + "'");
+                try {
+                    runPipeline();
+                    return;
+                } catch (Throwable t) {
+                    if (!running) { done("Download cancelled."); return; }
+                    Log.e(TAG, "download attempt failed", t);
+                    lastError = t;
+                    progress("attempt " + attempts + " failed: " + describe(t));
+                    if (attempts >= MAX_DOWNLOAD_ATTEMPTS) {
+                        fail("Download FAILED after " + attempts + " attempts: " + describe(t)
+                                + " Tap Download game again to resume.");
+                        return;
+                    }
+                    try { Thread.sleep(5000L); } catch (InterruptedException e) { return; }
+                }
+            }
+        } finally {
+            jobInProgress = false;
+        }
+    }
+
+    /** One depot to fetch: its id, manifest, key and file list. */
+    private static final class DepotJob {
+        final int depot;
+        final long gid;
+        final byte[] key;
+        final DepotManifest manifest;
+        DepotJob(int depot, long gid, byte[] key, DepotManifest manifest) {
+            this.depot = depot; this.gid = gid; this.key = key; this.manifest = manifest;
+        }
+    }
+
+    /** Stops with a terminal message; the download does not retry after one. */
+    private void fail(String message) {
+        jobCompleted = true;
+        done(message);
+        running = false;
+        try { steamUser.logOff(); } catch (Throwable ignored) {}
+    }
+
+    /**
+     * Ownership, the depots to fetch (the game's, plus owned DLC depots if PICS lists any), their
+     * manifests, then every file through a small worker pool into the staging folder, then the zip in
+     * /Download/PriDroid and the instance installed from it.
+     *
+     * A free worker first takes a CHUNK of a file already started, and only with none left opens the
+     * next file: most of the game's bytes sit in a few big .dat files, which one worker per file would
+     * fetch over a single connection. A name is recorded as done only once the whole file is written.
+     * Chunk requests round-robin over Steam's CDN servers on every attempt.
+     */
+    private void runPipeline() throws Exception {
         SteamApps apps = steamClient.getHandler(SteamApps.class);
+        SteamContent content = steamClient.getHandler(SteamContent.class);
 
-        // Access token for the base app's product info (owned, but Steam usually wants the token).
-        long appToken = 0L;
-        try {
-            PICSTokensCallback tk = apps.picsGetAccessTokens(
-                    Collections.singletonList(RIMWORLD_APP_ID), Collections.<Integer>emptyList())
-                    .toFuture().get(30, TimeUnit.SECONDS);
-            Long t = tk.getAppTokens().get(RIMWORLD_APP_ID);
-            if (t != null) appToken = t;
-        } catch (Throwable ignored) { /* try without a token */ }
-
-        List<PICSRequest> appReqs = Collections.singletonList(new PICSRequest(RIMWORLD_APP_ID, appToken));
-        List<PICSRequest> pkgReqs = new ArrayList<>();
-        for (License l : licenseList) pkgReqs.add(new PICSRequest(l.getPackageID(), l.getAccessToken()));
-
-        AsyncJobMultiple.ResultSet<PICSProductInfoCallback> rs =
-                apps.picsGetProductInfo(appReqs, pkgReqs).toFuture().get(60, TimeUnit.SECONDS);
-
-        for (PICSProductInfoCallback cb : rs.getResults()) {
-            // (1) owned app ids — from each owned package's "appids" list.
-            for (PICSProductInfo pkg : cb.getPackages().values()) {
-                for (KeyValue a : pkg.getKeyValues().get("appids").getChildren()) {
-                    ownedAppIds.add(a.asInteger(0));
-                }
-            }
-            // (2) DLC depots — from the base app's "depots" section (depot → dlcappid + oslist).
-            PICSProductInfo app = cb.getApps().get(RIMWORLD_APP_ID);
-            if (app != null) {
-                for (KeyValue depot : app.getKeyValues().get("depots").getChildren()) {
-                    int depotId;
-                    try { depotId = Integer.parseInt(depot.getName()); }
-                    catch (NumberFormatException e) { continue; }   // skip "branches", "baselanguages", etc.
-                    int dlcAppId = depot.get("dlcappid").asInteger(0);
-                    if (dlcAppId <= 0) continue;                    // base depot, not a DLC
-                    String os = depot.get("config").get("oslist").asString();
-                    if (os != null && !os.isEmpty() && !os.contains("linux")) continue;  // wrong OS
-                    List<Integer> list = dlcDepots.get(dlcAppId);
-                    if (list == null) { list = new ArrayList<>(); dlcDepots.put(dlcAppId, list); }
-                    list.add(depotId);
-                }
+        // 1) Ownership. The download needs app 233450 on the account; say so plainly if it is not.
+        //    When PICS does not answer, the depot key below is the ownership check.
+        Ownership o = resolveOwnership();
+        if (o != null) {
+            recordOwnership(o);
+            if (!o.ownedApps.isEmpty() && !o.ownedApps.contains(APP_ID)) {
+                fail("Cannot download: this Steam account does not own Prison Architect (app "
+                        + APP_ID + "). Sign in with the account that bought it.");
+                return;
             }
         }
-        Log.i(TAG, "PICS: owned apps=" + ownedAppIds.size() + ", DLC depot map=" + dlcDepots);
+
+        // 2) Never into someone else's instance: the name must be free (the zip install checks again).
+        File instDir = AppStorage.requireSingleton().getInstanceDir(instanceName);
+        String[] existing = instDir.isDirectory() ? instDir.list() : null;
+        if (existing != null && existing.length > 0) {
+            fail("Cannot download: an instance named '" + instanceName + "' already exists. "
+                    + "Pick another name (or delete that instance first).");
+            return;
+        }
+
+        // 3) Which build: it names the zip, so a build already in /Download/PriDroid is caught here,
+        //    before a byte is fetched, and a restart resumes the same staging folder.
+        DepotInfo base = o != null ? o.depot(LINUX_DEPOT) : null;
+        long baseGid = base != null && base.gid != 0L ? base.gid : resolveBaseManifest();
+        if (baseGid == 0L) throw new java.io.IOException("Could not resolve the newest Prison Architect build.");
+        String label = buildLabel(buildId, baseGid);
+        File zip = gameZip(label);
+        File staging = new File(stagingRoot(), LINUX_DEPOT + "_" + label);
+        if (zip.isFile()) {
+            jobCompleted = true;
+            progress("Build " + label + " is already downloaded: " + zip.getAbsolutePath()
+                    + " — skipping the download and installing from it.");
+            deleteRecursive(staging);
+            installFromZip(zip);
+            return;
+        }
+        dropOtherStagings(staging);
+        if (attempts == 1 && hasContent(staging)) progress("Found a partial download — resuming where it stopped…");
+        if (!staging.isDirectory() && !staging.mkdirs()) {
+            fail("Cannot create the download folder: " + staging);
+            return;
+        }
+
+        // 4) Depots: the game's Linux depot, plus Linux depots of owned DLC listed under the base app.
+        List<Integer> wanted = new ArrayList<>();
+        Map<Integer, Long> gids = new HashMap<>();
+        wanted.add(LINUX_DEPOT);
+        gids.put(LINUX_DEPOT, baseGid);
+        if (o != null) {
+            for (DepotInfo d : o.depots) {
+                if (d.dlcAppId <= 0 || d.id == LINUX_DEPOT) continue;
+                String why = null;
+                if (!o.ownedApps.contains(d.dlcAppId)) why = "DLC not owned";
+                else if (!d.linux64()) why = "not Linux 64-bit";
+                else if (d.gid == 0L) why = "no public manifest";
+                if (why != null) {
+                    progress("DLC depot " + d.id + " (DLC " + d.dlcAppId + ") skipped: " + why + ".");
+                    continue;
+                }
+                progress("DLC depot " + d.id + " (DLC " + d.dlcAppId + ") will be downloaded too.");
+                wanted.add(d.id);
+                gids.put(d.id, d.gid);
+            }
+        }
+        progress("Build " + label + ": " + wanted.size() + " depot(s) → " + zip.getName());
+
+        // 5) CDN servers, then key + manifest per depot.
+        Client cdn = new Client(steamClient);
+        List<Server> servers = awaitDeferred(
+                content.getServersForSteamPipe(null, null, GlobalScope.INSTANCE), 30000);
+        if (servers == null || servers.isEmpty()) throw new java.io.IOException("No CDN servers available.");
+        Map<String, String> tokenCache = new HashMap<>();
+        List<DepotJob> jobs = new ArrayList<>();
+        int serverIdx = 0;
+        for (int depot : wanted) {
+            long gid = gids.get(depot);
+            byte[] key = getDepotKey(apps, depot);
+            if (key == null) {
+                if (depot == LINUX_DEPOT) {
+                    if (!hasContent(staging)) deleteRecursive(staging);
+                    fail("Cannot download: Steam gave no key for the game depot — is Prison Architect "
+                            + "owned on this account?");
+                    return;
+                }
+                progress("DLC depot " + depot + " skipped: no key.");
+                continue;
+            }
+            long requestCode = awaitDeferred(
+                    content.getManifestRequestCode(depot, APP_ID, gid, "public", null, GlobalScope.INSTANCE), 30000);
+            DepotManifest manifest = null;
+            Exception lastErr = null;
+            for (int i = 0; i < servers.size(); i++) {
+                Server srv = servers.get((serverIdx + i) % servers.size());
+                try {
+                    manifest = cdn.downloadManifestFuture(depot, gid, requestCode, srv, key, null,
+                            cdnTokenFor(content, depot, srv, tokenCache)).get(120, TimeUnit.SECONDS);
+                    serverIdx = (serverIdx + i) % servers.size();
+                    break;
+                } catch (Exception e) {
+                    lastErr = e;
+                    Log.w(TAG, "manifest " + depot + " via " + srv.getHost() + " failed: " + describe(e));
+                }
+            }
+            if (manifest == null) throw new java.io.IOException("Manifest " + depot + ": " + describe(lastErr));
+            jobs.add(new DepotJob(depot, gid, key, manifest));
+        }
+
+        long totalBytes = 0;
+        int fileCount = 0;
+        for (DepotJob j : jobs)
+            for (FileData f : j.manifest.getFiles())
+                if (!f.getFlags().contains(EDepotFileFlag.Directory)) { totalBytes += f.getTotalSize(); fileCount++; }
+        progress("Manifests OK: " + fileCount + " files, " + (totalBytes / (1024 * 1024)) + " MB.");
+
+        // 6) Files, into the staging folder.
+        final AtomicLong doneBytes = new AtomicLong(0);
+        final AtomicInteger serverCursor = new AtomicInteger(serverIdx);
+        final AtomicInteger lastPct = new AtomicInteger(-1);
+        final AtomicLong lastEmit = new AtomicLong(0);
+        for (DepotJob j : jobs) {
+            if (!running) { done("Download cancelled."); return; }
+            fetchDepot(j, staging, cdn, content, servers, tokenCache, serverCursor,
+                    doneBytes, totalBytes, lastPct, lastEmit);
+        }
+        if (!running) { done("Download cancelled."); return; }
+        if (listener != null) listener.onPercent(100);
+
+        // 7) The zip, then the instance from it. No Steam from here on: no more retries.
+        jobCompleted = true;
+        if (!pack(staging, zip, totalBytes)) return;
+        deleteRecursive(staging);   // the zip is the copy now; frees ~525 MB before the install
+        installFromZip(zip);
+    }
+
+    // ---- staging folder and game zip ----
+
+    /** Prefix of the per-depot resume lists kept in the staging folder (never packed). */
+    private static final String DONE_LIST_PREFIX = ".pridroid_complete_";
+
+    /** files/steam_staging: one folder per build being downloaded. */
+    private static File stagingRoot() {
+        return new File(AppStorage.requireSingleton().getHomePath(), "steam_staging");
+    }
+
+    /** The build id, or the game manifest when PICS gave no build id. */
+    private static String buildLabel(long build, long gid) {
+        return build > 0 ? Long.toString(build) : "m" + Long.toUnsignedString(gid);
+    }
+
+    /** /Download/PriDroid/prison_architect_steam_&lt;build&gt;.zip */
+    private static File gameZip(String label) {
+        return new File(AppStorage.requireSingleton().getDownloadsDir(),
+                "prison_architect_steam_" + label + ".zip");
     }
 
     /**
-     * MODS mode: ANONYMOUS download of public Workshop items (by published-file id) into temp work
-     * dirs, each packed into /Download/PriDroid/workshop_&lt;id&gt;.zip. No login, no licenses.
+     * The build of a game download that stopped before it was packed (its staging folder has files),
+     * or null. The Game tab offers it: the next Download continues it if it is still the newest build.
      */
-    private void downloadMods() {
-        downloadInProgress = true;
-        downloadCompleted = true;   // single pass; no reconnect-retry
-        AppStorage storage = AppStorage.requireSingleton();
-        File downloadsDir = storage.getDownloadsDir();
-        File tmpRoot = new File(storage.getCachePath(), "mod_work");
-        List<License> licenses = licenseList != null ? licenseList : Collections.emptyList();
-        int ok = 0, skipped = 0;
-        try {
-            if (!downloadsDir.exists() && !downloadsDir.mkdirs()) {
-                done("Cannot create downloads folder: " + downloadsDir + " (grant All-files access?)");
-                running = false;
-                return;
-            }
-            for (Long id : workshopIds) {
-                if (!running) { progress("Aborted (disconnected)."); break; }
-                progress("=== Workshop mod " + id + " (app " + RIMWORLD_APP_ID + ") ===");
-                File work = new File(tmpRoot, String.valueOf(id));
-                deleteRecursive(work);
-                if (!work.mkdirs()) { progress("✗ " + id + ": cannot create work dir"); skipped++; continue; }
-                lastError = null;
-                boolean got = false;
-                try (DepotDownloader dd = new DepotDownloader(steamClient, licenses, /* debug */ true,
-                        /* useLanCache */ false, DL_MAX_DOWNLOADS, DL_MAX_DECOMPRESS)) {
-                    dd.addListener(this);
-                    PubFileItem item = new PubFileItem(
-                            /* appId */ RIMWORLD_APP_ID,
-                            /* pubFile */ id,
-                            /* installToGameNameDirectory */ false,
-                            /* installDirectory */ work.getAbsolutePath(),
-                            /* verify */ false,
-                            /* downloadManifestOnly */ false);
-                    dd.add(item);
-                    dd.finishAdding();
-                    dd.getCompletion().get(20, TimeUnit.MINUTES);
-                    dd.removeListener(this);
-                    got = lastError == null && containsAboutXml(work);
-                } catch (java.util.concurrent.TimeoutException te) {
-                    progress("✗ " + id + ": timed out (20 min) — skipping");
-                    lastError = te;
-                } catch (Throwable t) {
-                    Log.e(TAG, "mod " + id + " download crashed", t);
-                    lastError = t;
-                }
-                if (got) {
-                    try {
-                        File zip = new File(downloadsDir, "workshop_" + id + ".zip");
-                        ZipUtil.zipDir(work, zip);
-                        progress("✓ mod " + id + " → " + zip.getAbsolutePath());
-                        ok++;
-                    } catch (Throwable t) {
-                        Log.e(TAG, "zip failed for mod " + id, t);
-                        progress("✗ " + id + ": zip failed — " + describe(t));
-                        skipped++;
-                    }
-                } else {
-                    progress("✗ mod " + id + " — failed"
-                            + (lastError != null ? (": " + describe(lastError)) : ""));
-                    skipped++;
-                }
-                deleteRecursive(work);
-            }
-            done("Mods done: " + ok + " packed, " + skipped + " skipped. Saved to " + downloadsDir);
-        } catch (Throwable t) {
-            Log.e(TAG, "downloadMods crashed", t);
-            done("Mods error: " + describe(t));
-        } finally {
-            running = false;
-            downloadInProgress = false;
-            try { steamUser.logOff(); } catch (Throwable ignored) {}
+    public static String stoppedDownloadBuild() {
+        File[] dirs = stagingRoot().listFiles(File::isDirectory);
+        if (dirs == null) return null;
+        for (File d : dirs) {
+            if (!hasContent(d)) continue;
+            String n = d.getName();
+            int us = n.indexOf('_');
+            return us >= 0 ? n.substring(us + 1) : n;
         }
+        return null;
     }
 
-    /** True if {@code dir} contains an About/About.xml anywhere — proof a real mod/DLC was downloaded. */
-    private static boolean containsAboutXml(File dir) {
-        File[] kids = dir.listFiles();
-        if (kids == null) return false;
-        for (File f : kids) {
-            if (f.getName().equals(".DepotDownloader")) continue;
-            if (f.isDirectory()) {
-                File about = new File(f, "About/About.xml");
-                if (about.exists()) return true;
-                if (containsAboutXml(f)) return true;
-            }
+    private static boolean hasContent(File dir) {
+        String[] kids = dir.isDirectory() ? dir.list() : null;
+        return kids != null && kids.length > 0;
+    }
+
+    /** Only the newest build is ever downloaded, so other builds' staging folders cannot resume. */
+    private void dropOtherStagings(File keep) {
+        File[] dirs = stagingRoot().listFiles();
+        if (dirs == null) return;
+        for (File d : dirs) {
+            if (d.equals(keep)) continue;
+            progress("Removing an unfinished download of an older build (" + d.getName() + ").");
+            deleteRecursive(d);
         }
-        return false;
     }
 
     private static void deleteRecursive(File f) {
         if (f == null || !f.exists()) return;
-        File[] kids = f.listFiles();
+        File[] kids = f.isDirectory() ? f.listFiles() : null;
         if (kids != null) for (File k : kids) deleteRecursive(k);
         //noinspection ResultOfMethodCallIgnored
         f.delete();
     }
 
-    private static String sanitizeName(String s) {
-        if (s == null) return "dlc";
-        String r = s.replaceAll("[^A-Za-z0-9 _.\\-()]", "").trim();
-        return r.isEmpty() ? "dlc" : r;
-    }
-
-    private void download() {
-        downloadInProgress = true;
-        downloadAttempts++;
-        lastError = null;
-        // RESUME-FRIENDLY: we deliberately do NOT wipe installDir/.DepotDownloader. DepotDownloader
-        // uses that cache + the partial files to skip already-downloaded chunks, so re-tapping
-        // "Download" for the SAME instance + manifest CONTINUES a half-finished download instead of
-        // restarting from zero — essential for big multi-GB downloads (start at home, finish later
-        // on another network). The earlier hard-crash was the orphaned SteamClient (fixed in run()'s
-        // finally), not this cache, so wiping here would only cost the user their progress.
-        if (downloadAttempts == 1) {
-            File state = new File(installDir, ".DepotDownloader");
-            if (state.exists()) progress("Found partial download — resuming where it stopped…");
+    /**
+     * The downloaded build → its zip in /Download/PriDroid (written as .part and renamed once complete,
+     * so a half-written archive never passes for a finished one). The game root is the zip root, as the
+     * ZIP installer expects. False when it did not get there; the terminal message is already out and
+     * the staging folder is kept, so Download game packs it again without fetching anything.
+     */
+    private boolean pack(File staging, File zip, long totalBytes) {
+        if (!new File(staging, C.files.GAME_BIN).isFile()) {
+            fail("Download failed: " + C.files.GAME_BIN + " is not in it. Tap Download game again.");
+            return false;
         }
-        // Manifest selection:
-        //  - explicit user build (manifestId>0) always wins;
-        //  - 1.6 → empty list = "latest" = the current Steam public branch (= 1.6), no pin needed;
-        //  - 1.5 → pin the frozen 1.5 manifest ("latest" would now pull 1.6).
-        List<Long> manifests;
-        String verLabel;
-        if (manifestId > 0) {
-            manifests = List.of(manifestId);
-            verLabel = "manifest " + manifestId;
-        } else if (version == Version.V1_6) {
-            manifests = List.of();
-            verLabel = "latest 1.6 build";
-        } else {
-            manifests = List.of(RIMWORLD_1_5_MANIFEST);
-            verLabel = "recommended 1.5 build " + RIMWORLD_1_5_MANIFEST;
+        File dir = zip.getParentFile();
+        if (dir != null && !dir.isDirectory() && !dir.mkdirs()) {
+            fail("Cannot create " + dir + " — grant PriDroid \"All files access\" and tap Download game "
+                    + "again (the download is kept).");
+            return false;
         }
-        progress((manifestOnly ? "[manifest-only] " : "")
-                + "[attempt " + downloadAttempts + "] " + verLabel + " → " + installDir);
-        try (DepotDownloader dd = new DepotDownloader(steamClient, licenseList, /* debug */ true,
-                        /* useLanCache */ false, DL_MAX_DOWNLOADS, DL_MAX_DECOMPRESS)) {
-            dd.addListener(this);
-
-            AppItem rimworld = new AppItem(
-                    /* appId */ RIMWORLD_APP_ID,
-                    /* installToGameNameDirectory */ false,    // land directly in installDir
-                    /* installDirectory */ installDir,          // ABSOLUTE — required on Android
-                    /* branch */ "public",
-                    /* branchPassword */ "",
-                    /* downloadAllPlatforms */ false,
-                    /* os */ "linux",
-                    /* downloadAllArchs */ false,
-                    /* osArch */ "64",
-                    /* downloadAllLanguages */ false,
-                    /* language */ "english",
-                    /* lowViolence */ false,
-                    /* depot */ List.of(RIMWORLD_LINUX_DEPOT),  // explicit → skip the DLC-depot iteration
-                    /* manifest */ manifests,                   // empty = latest; pinned = a specific version
-                    /* verify */ false,
-                    /* downloadManifestOnly */ manifestOnly);
-
-            dd.add(rimworld);
-            dd.finishAdding();
-            dd.awaitCompletion();           // blocks until the queue drains (or fails)
-            dd.removeListener(this);
-
-            if (lastError == null) {
-                downloadCompleted = true;
-                if (!manifestOnly) finalizeInstance();
-                done(manifestOnly ? "Manifest fetched OK (no content downloaded)."
-                        : "Instance '" + instanceName + "' downloaded — ready to launch.");
-                running = false;
-                try { steamUser.logOff(); } catch (Throwable ignored) {}
-            } else {
-                // Failed — most likely the CM dropped. onDisconnected will reconnect + retry (until
-                // MAX_DOWNLOAD_ATTEMPTS). If we're still connected (a non-disconnect error) and out
-                // of attempts, give up cleanly.
-                progress("attempt " + downloadAttempts + " failed: " + describe(lastError));
-                if (downloadAttempts >= MAX_DOWNLOAD_ATTEMPTS) {
-                    done("download FAILED after " + downloadAttempts + " attempts: " + describe(lastError));
-                    running = false;
-                    try { steamUser.logOff(); } catch (Throwable ignored) {}
-                }
-            }
+        File part = new File(zip.getPath() + ".part");
+        //noinspection ResultOfMethodCallIgnored
+        part.delete();
+        progress("Download complete. Saving the game as " + zip.getAbsolutePath() + "…");
+        final AtomicInteger lastPct = new AtomicInteger(-1);
+        try {
+            boolean whole = ZipUtil.zipGameDir(staging, part,
+                    rel -> rel.startsWith(DONE_LIST_PREFIX),
+                    packed -> {
+                        int pct = totalBytes > 0 ? (int) Math.min(100, packed * 100 / totalBytes) : 0;
+                        if (pct != lastPct.getAndSet(pct) && listener != null) listener.onPercent(pct);
+                    },
+                    () -> !cancelled);
+            if (!whole) throw new java.io.IOException("stopped");
+            if (!part.renameTo(zip)) throw new java.io.IOException("cannot rename " + part.getName());
         } catch (Throwable t) {
-            Log.e(TAG, "Download attempt crashed", t);
-            lastError = t;
-            if (downloadAttempts >= MAX_DOWNLOAD_ATTEMPTS) {
-                done("download error: " + describe(t));
-                running = false;
-                try { steamUser.logOff(); } catch (Throwable ignored) {}
-            }
-        } finally {
-            downloadInProgress = false;
+            //noinspection ResultOfMethodCallIgnored
+            part.delete();
+            if (cancelled) return false;   // cancel() already reported it
+            Log.e(TAG, "packing the game failed", t);
+            fail("Saving the game zip failed: " + describe(t) + ". Free some space (or grant "
+                    + "\"All files access\") and tap Download game again — the download is kept.");
+            return false;
         }
-    }
-
-    // ---- IDownloadListener ----
-    @Override public void onItemAdded(@NonNull DownloadItem item) { Log.i(TAG, "queued app " + item.getAppId()); }
-    @Override public void onDownloadStarted(@NonNull DownloadItem item) { progress("Download started (app " + item.getAppId() + ")"); }
-    @Override public void onDownloadCompleted(@NonNull DownloadItem item) { progress("Download completed (app " + item.getAppId() + ")"); }
-    @Override public void onDownloadFailed(@NonNull DownloadItem item, @NonNull Throwable error) {
-        Log.e(TAG, "download failed app " + item.getAppId(), error);
-        lastError = error;
-        progress("FAILED: " + describe(error));
-    }
-    @Override public void onStatusUpdate(@NonNull String message) { progress(message); }
-    @Override public void onFileCompleted(int depotId, @NonNull String fileName, float depotPercentComplete) {
-        progress(String.format("depot %d: %.1f%%  (%s)", depotId, depotPercentComplete * 100f, fileName));
-    }
-    @Override public void onChunkCompleted(int depotId, float depotPercentComplete, long compressedBytes, long uncompressedBytes) {
-        progress(String.format("depot %d: %.1f%%  (%d MB)", depotId, depotPercentComplete * 100f,
-                uncompressedBytes / (1024 * 1024)));
-        if (listener != null) listener.onPercent(Math.round(depotPercentComplete * 100f));
-    }
-    @Override public void onDepotCompleted(int depotId, long compressedBytes, long uncompressedBytes) {
-        progress("depot " + depotId + " done: " + uncompressedBytes + " bytes (" + compressedBytes + " compressed)");
+        progress("Saved: " + zip.getAbsolutePath() + " (" + (zip.length() / (1024 * 1024)) + " MB).");
+        return true;
     }
 
     /**
-     * Make the freshly-downloaded instance launchable: mark the binary executable, set it as the
-     * active instance, and refresh the instance list so the launcher picks it up. Mirrors the tail
-     * of InstallerService.installInstance (minus the zip-flatten, which depot layout doesn't need).
+     * The instance from the game zip, through the ZIP install every other source uses
+     * (InstallerService.installFromZip): renderer deps, extract, game at the root + exec bit, .dat
+     * repack, launch markers, game-fix assets, last-instance pref, completeness check. Terminal.
      */
-    private void finalizeInstance() {
+    private void installFromZip(File zip) {
+        String result;
         try {
-            File bin = new File(installDir, C.files.GAME_BIN);
-            if (bin.exists()) bin.setExecutable(true, false);
-            if (version == Version.V1_6) {
-                // The Unity 2022 build must use PriDroid's proven X11 -> GLX -> ZFA/Zink path.
-                // Without these markers a freshly downloaded instance selects direct Vulkan and
-                // crashes in UnityPlayer while beginning its first command buffer, before Mono or
-                // any mods load. Texture compression is safe with the CompressBC low-quality shim
-                // and is required to keep 1.6 + DLC within the RAM budget on 6-8 GB devices.
-                RimWorldInstanceSetup.configure(new File(installDir), true);
-                progress("Configured RimWorld 1.6 renderer (X11 + ZFA/Zink + texture compression).");
-            }
-            LauncherPreferences.requireSingleton().setLastInstanceName(instanceName);
-            GameInstanceManager.requireSingleton().reload();
-            progress("Instance '" + instanceName + "' is now installed (" + RIMWORLD_APP_ID + ").");
-            backupInstanceZip(new File(installDir));
+            progress("Installing instance '" + instanceName + "' from " + zip.getName()
+                    + " (converting the game archives takes a minute — keep the app open)...");
+            InstallerService.Result r = InstallerService.installFromZip(appCtx, zip, instanceName, null,
+                    this::progress);
+            result = r.success
+                    ? "Instance '" + instanceName + "' installed from " + zip.getName() + " — ready to launch."
+                    : "Install incomplete, the game cannot start: " + r.message;
         } catch (Throwable t) {
-            Log.e(TAG, "finalizeInstance failed", t);
+            Log.e(TAG, "install from the game zip failed", t);
+            result = "The game is saved as " + zip.getAbsolutePath() + ", but installing it failed: "
+                    + describe(t) + ". Tap Download game again to retry the install.";
         }
+        try { GameInstanceManager.requireSingleton().reload(); } catch (Throwable ignored) { }
+        jobCompleted = true;
+        done(result);
+        running = false;
+        try { steamUser.logOff(); } catch (Throwable ignored) {}
     }
 
-    /**
-     * Copy the freshly-installed instance into a version-tagged zip under /Download/PriDroid,
-     * same folder DLC/mod archives already land in. Purely a safety net for a botched or
-     * corrupted app-private install (uninstall/reinstall wipes files/instances/, but the public
-     * Downloads copy survives) — never fatal if it fails, and never blocks re-download: a fresh
-     * download's finalizeInstance() always overwrites the previous backup for that version.
-     */
-    private void backupInstanceZip(File instanceDir) {
+    /** Fallback when the full PICS query failed: just the public manifest of the game depot. */
+    private long resolveBaseManifest() {
         try {
-            AppStorage storage = AppStorage.requireSingleton();
-            String versionTag = readVersionTag(instanceDir);
-            File zip = new File(storage.getDownloadsDir(), "RimWorld_" + versionTag + ".zip");
-            progress("Backing up install to " + zip.getAbsolutePath() + "...");
-            ZipUtil.zipDir(instanceDir, zip);
-            progress("Backup saved: " + zip.getName());
-        } catch (Throwable t) {
-            Log.e(TAG, "backupInstanceZip failed (non-fatal)", t);
-            progress("Backup copy skipped: " + describe(t));
-        }
-    }
-
-    /** Version.txt's own content (e.g. "1.6.4871") if readable, else the requested Version enum. */
-    private String readVersionTag(File instanceDir) {
-        File versionFile = new File(instanceDir, "Version.txt");
-        if (versionFile.isFile()) {
+            SteamApps apps = steamClient.getHandler(SteamApps.class);
+            long token = 0L;
             try {
-                String raw = new String(java.nio.file.Files.readAllBytes(versionFile.toPath()),
-                        java.nio.charset.StandardCharsets.UTF_8).trim();
-                if (!raw.isEmpty()) return sanitizeName(raw);
-            } catch (java.io.IOException ignored) {}
+                PICSTokensCallback tk = apps.picsGetAccessTokens(List.of(APP_ID), Collections.emptyList())
+                        .toFuture().get(20, TimeUnit.SECONDS);
+                Long t = tk.getAppTokens().get(APP_ID);
+                if (t != null) token = t;
+            } catch (Throwable ignored) { }
+            AsyncJobMultiple.ResultSet<PICSProductInfoCallback> rs =
+                    apps.picsGetProductInfo(List.of(new PICSRequest(APP_ID, token)), Collections.emptyList())
+                            .toFuture().get(40, TimeUnit.SECONDS);
+            for (PICSProductInfoCallback cb : rs.getResults()) {
+                PICSProductInfo info = cb.getApps().get(APP_ID);
+                if (info == null) continue;
+                KeyValue depots = info.getKeyValues().get("depots");
+                buildId = depots.get("branches").get("public").get("buildid").asLong(0L);
+                KeyValue pub = depots.get(String.valueOf(LINUX_DEPOT)).get("manifests").get("public");
+                String gid = pub.get("gid").asString();
+                if (gid == null || gid.isEmpty()) gid = pub.asString();
+                if (gid != null && !gid.isEmpty()) return Long.parseUnsignedLong(gid);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "resolveBaseManifest failed", t);
         }
-        return version == Version.V1_6 ? "1.6" : "1.5";
+        return 0L;
     }
+
+    /** One depot's files through the worker pool. Throws on the first error a worker hits. */
+    private void fetchDepot(DepotJob job, File outDir, Client cdn, SteamContent content,
+                            List<Server> servers, Map<String, String> tokenCache,
+                            AtomicInteger serverCursor, AtomicLong doneBytes, long totalBytes,
+                            AtomicInteger lastPct, AtomicLong lastEmit) throws Exception {
+        List<FileData> files = job.manifest.getFiles();
+        // Resume: names already written in full during an earlier run of this same manifest.
+        File doneList = new File(outDir, doneListName(job.depot, job.gid));
+        Set<String> doneSet = loadDoneSet(doneList);
+
+        final List<FileData> pending = new ArrayList<>();
+        for (FileData f : files) {
+            String rel = sanitizeRel(f.getFileName());
+            if (rel == null) continue;
+            File outFile = new File(outDir, rel);
+            if (f.getFlags().contains(EDepotFileFlag.Directory)) { outFile.mkdirs(); continue; }
+            if (doneSet.contains(rel) && outFile.isFile() && outFile.length() == f.getTotalSize()) {
+                doneBytes.addAndGet(f.getTotalSize());
+                continue;
+            }
+            pending.add(f);
+        }
+        if (!doneSet.isEmpty())
+            progress("Depot " + job.depot + ": resuming — " + (files.size() - pending.size())
+                    + " files already downloaded.");
+        progress("Depot " + job.depot + ": downloading " + pending.size() + " files with "
+                + MAX_WORKERS + " workers…");
+
+        final AtomicReference<Throwable> firstError = new AtomicReference<>();
+        final java.util.concurrent.ConcurrentLinkedQueue<FileData> queue =
+                new java.util.concurrent.ConcurrentLinkedQueue<>(pending);
+        final java.util.concurrent.ConcurrentLinkedQueue<ChunkJob> chunks =
+                new java.util.concurrent.ConcurrentLinkedQueue<>();
+        final Set<OpenFile> open = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        final AtomicInteger opening = new AtomicInteger(0);
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(MAX_WORKERS);
+        final List<Thread> pool = new ArrayList<>(MAX_WORKERS);
+        for (int w = 0; w < MAX_WORKERS; w++) {
+            Thread t = new Thread(() -> {
+                try {
+                    while (running && firstError.get() == null) {
+                        ChunkJob cj = chunks.poll();
+                        if (cj != null) {
+                            downloadChunk(job, cj, open, doneList, cdn, content, servers, tokenCache,
+                                    serverCursor, doneBytes, totalBytes, lastPct, lastEmit);
+                            continue;
+                        }
+                        // Counted before the poll: a file being opened still brings chunks, and a
+                        // worker leaving now would leave a big last file to fewer connections.
+                        opening.incrementAndGet();
+                        FileData f = queue.poll();
+                        if (f != null) {
+                            try {
+                                openFile(f, outDir, doneList, chunks, open, doneBytes, totalBytes, lastPct, lastEmit);
+                            } finally {
+                                opening.decrementAndGet();
+                            }
+                            continue;
+                        }
+                        if (opening.decrementAndGet() == 0 && chunks.isEmpty()) return;
+                        Thread.sleep(20);
+                    }
+                } catch (InterruptedException interrupted) {
+                    // The running flag says so.
+                } catch (Throwable e) {
+                    firstError.compareAndSet(null, e);
+                } finally {
+                    latch.countDown();
+                }
+            }, "pd-depot-dl-" + w);
+            t.setDaemon(true);
+            pool.add(t);
+            t.start();
+        }
+        try {
+            latch.await();
+        } catch (InterruptedException interrupted) {
+            running = false;
+            for (Thread t : pool) t.interrupt();
+            boolean drained = false;
+            while (!drained) {
+                try { latch.await(); drained = true; } catch (InterruptedException ignored) { }
+            }
+        }
+        for (OpenFile of : open) of.close();   // what a failure or a cancel left half written
+        if (firstError.get() != null) throw new Exception(describe(firstError.get()), firstError.get());
+    }
+
+    private static String doneListName(int depot, long gid) {
+        return DONE_LIST_PREFIX + depot + "_" + Long.toUnsignedString(gid);
+    }
+
+    private byte[] getDepotKey(SteamApps apps, int depot) {
+        try {
+            DepotKeyCallback dk = apps.getDepotDecryptionKey(depot, APP_ID).toFuture().get(30, TimeUnit.SECONDS);
+            if (dk.getResult() == EResult.OK && dk.getDepotKey() != null && dk.getDepotKey().length == 32)
+                return dk.getDepotKey();
+            Log.w(TAG, "depot " + depot + " key result=" + dk.getResult());
+        } catch (Throwable t) {
+            Log.e(TAG, "getDepotKey " + depot + " failed", t);
+        }
+        return null;
+    }
+
+    /** A file being written: open until its last chunk is in, so only a few are open at a time. */
+    private static final class OpenFile {
+        final String rel;
+        final RandomAccessFile raf;
+        final AtomicInteger chunksLeft;
+        OpenFile(String rel, RandomAccessFile raf, int chunks) {
+            this.rel = rel; this.raf = raf; this.chunksLeft = new AtomicInteger(chunks);
+        }
+        void close() {
+            try { raf.close(); } catch (Exception ignored) { }
+        }
+    }
+
+    private static final class ChunkJob {
+        final OpenFile file;
+        final ChunkData chunk;
+        ChunkJob(OpenFile file, ChunkData chunk) { this.file = file; this.chunk = chunk; }
+    }
+
+    /** Keeps the file if the phone already has this version of it, otherwise queues its chunks. */
+    private void openFile(FileData f, File outDir, File doneListFile,
+                          java.util.Queue<ChunkJob> chunks, Set<OpenFile> open, AtomicLong doneBytes,
+                          long totalBytes, AtomicInteger lastPct, AtomicLong lastEmit) throws Exception {
+        String rel = sanitizeRel(f.getFileName());
+        if (rel == null) return;
+        File outFile = new File(outDir, rel);
+        File parent = outFile.getParentFile();
+        if (parent != null) parent.mkdirs();
+
+        if (sameFile(outFile, f)) {
+            appendDone(doneListFile, rel);
+            emitProgress(doneBytes.addAndGet(f.getTotalSize()), totalBytes, lastPct, lastEmit);
+            return;
+        }
+        RandomAccessFile raf = new RandomAccessFile(outFile, "rw");
+        raf.setLength(f.getTotalSize());
+        List<ChunkData> list = f.getChunks();
+        if (list.isEmpty()) {
+            try { raf.close(); } catch (Exception ignored) { }
+            appendDone(doneListFile, rel);
+            return;
+        }
+        OpenFile o = new OpenFile(rel, raf, list.size());
+        open.add(o);
+        for (ChunkData c : list) chunks.add(new ChunkJob(o, c));
+    }
+
+    /** Whether the file on the phone is the manifest's: same size, same SHA-1. */
+    private boolean sameFile(File file, FileData f) {
+        byte[] want = f.getFileHash();
+        if (want == null || want.length == 0 || f.getTotalSize() == 0
+                || !file.isFile() || file.length() != f.getTotalSize()) return false;
+        try (java.io.FileInputStream in = new java.io.FileInputStream(file)) {
+            java.security.MessageDigest sha1 = java.security.MessageDigest.getInstance("SHA-1");
+            byte[] buf = new byte[256 * 1024];
+            for (int n; (n = in.read(buf)) > 0; ) {
+                if (!running) return false;
+                sha1.update(buf, 0, n);
+            }
+            return java.util.Arrays.equals(sha1.digest(), want);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** One chunk, written at its offset. Runs on a pool thread. */
+    private void downloadChunk(DepotJob depot, ChunkJob job, Set<OpenFile> open, File doneListFile,
+                               Client cdn, SteamContent content, List<Server> servers,
+                               Map<String, String> tokenCache, AtomicInteger serverCursor,
+                               AtomicLong doneBytes, long totalBytes,
+                               AtomicInteger lastPct, AtomicLong lastEmit) throws Exception {
+        ChunkData chunk = job.chunk;
+        byte[] dest = new byte[Math.max(chunk.getCompressedLength(), chunk.getUncompressedLength())];
+        int written = -1;
+        Exception chunkErr = null;
+        for (int t = 0; t < MAX_CHUNK_TRIES && written < 0; t++) {
+            if (!running) return;
+            // Round-robin per attempt: sticky servers would point every worker at one edge
+            // node, and a retry would land on the node that just failed.
+            Server srv = servers.get(Math.floorMod(serverCursor.getAndIncrement(), servers.size()));
+            try {
+                written = cdn.downloadDepotChunkFuture(depot.depot, chunk, srv, dest, depot.key, null,
+                        cdnTokenFor(content, depot.depot, srv, tokenCache)).get(120, TimeUnit.SECONDS);
+            } catch (Exception e) {
+                chunkErr = e;
+                Log.w(TAG, "chunk via " + srv.getHost() + " failed (try " + (t + 1) + "/"
+                        + MAX_CHUNK_TRIES + "): " + describe(e));
+                long now = System.currentTimeMillis();
+                long prev = lastEmit.get();
+                if (now - prev > 1500 && lastEmit.compareAndSet(prev, now))
+                    progress("Steam CDN busy — retrying… (" + (doneBytes.get() / (1024 * 1024))
+                            + " / " + (totalBytes / (1024 * 1024)) + " MB)");
+                long backoff = Math.min(10000L, 500L * (1L << Math.min(t, 4)));
+                try { Thread.sleep(backoff); } catch (InterruptedException ignored) { return; }
+            }
+        }
+        if (written < 0) throw chunkErr != null ? chunkErr : new java.io.IOException("chunk download failed");
+        // Positional: other workers write other chunks of this file at the same time.
+        java.nio.ByteBuffer buf = java.nio.ByteBuffer.wrap(dest, 0, written);
+        long pos = chunk.getOffset();
+        while (buf.hasRemaining()) pos += job.file.raf.getChannel().write(buf, pos);
+        emitProgress(doneBytes.addAndGet(written), totalBytes, lastPct, lastEmit);
+
+        if (job.file.chunksLeft.decrementAndGet() == 0) {
+            job.file.close();
+            open.remove(job.file);
+            if (running) appendDone(doneListFile, job.file.rel);
+        }
+    }
+
+    private void emitProgress(long total, long totalBytes, AtomicInteger lastPct, AtomicLong lastEmit) {
+        long now = System.currentTimeMillis();
+        int pct = totalBytes > 0 ? (int) (total * 100 / totalBytes) : 0;
+        long prev = lastEmit.get();
+        if (pct != lastPct.get() && now - prev > 500 && lastEmit.compareAndSet(prev, now)) {
+            lastPct.set(pct);
+            progress(pct + "%  (" + (total / (1024 * 1024)) + " / " + (totalBytes / (1024 * 1024)) + " MB)");
+            if (listener != null) listener.onPercent(pct);
+        }
+    }
+
+    private String cdnTokenFor(SteamContent content, int depot, Server s, Map<String, String> cache) {
+        String host = s.getHost() != null ? s.getHost() : s.getVHost();
+        if (host == null) return null;
+        String key = depot + "@" + host;   // CDN auth tokens are per depot and host
+        // Guarded rather than a ConcurrentHashMap: a null token is a real cached answer, and that map
+        // forbids null values. The lock is held across the fetch on purpose — every worker wants the
+        // same host's token at the same moment, and one request beats a dozen identical ones.
+        synchronized (cache) {
+            if (cache.containsKey(key)) return cache.get(key);
+            String token = null;
+            try {
+                CDNAuthToken tok = awaitDeferred(content.getCDNAuthToken(APP_ID, depot, host, GlobalScope.INSTANCE), 15000);
+                if (tok != null && tok.getResult() == EResult.OK) token = tok.getToken();
+            } catch (Throwable ignored) { }
+            cache.put(key, token);
+            return token;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T awaitDeferred(Deferred<T> d, long timeoutMs) throws Exception {
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (!d.isCompleted()) {
+            if (System.currentTimeMillis() > deadline) throw new TimeoutException("deferred timed out");
+            Thread.sleep(40);
+        }
+        return (T) d.getCompleted();
+    }
+
+    /** Relative paths already written in full (the resume marker). */
+    private static Set<String> loadDoneSet(File f) {
+        Set<String> out = new HashSet<>();
+        if (f == null || !f.isFile()) return out;
+        try (BufferedReader r = new BufferedReader(new FileReader(f))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                line = line.trim();
+                if (!line.isEmpty()) out.add(line);
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    /** Several workers finish files at once, so appending is synchronized and flushed at once. */
+    private static synchronized void appendDone(File f, String rel) {
+        try (FileWriter w = new FileWriter(f, true)) {
+            w.write(rel);
+            w.write('\n');
+        } catch (Exception ignored) { }
+    }
+
+    private static String sanitizeRel(String name) {
+        if (name == null) return null;
+        String rel = name.replace('\\', '/');
+        while (rel.startsWith("/")) rel = rel.substring(1);
+        if (rel.isEmpty() || rel.equals("..") || rel.startsWith("../") || rel.contains("/../")) return null;
+        return rel;
+    }
+
+    private static String lower(String s) { return s == null ? "" : s.trim().toLowerCase(java.util.Locale.ROOT); }
 
     /** Exception class + message + first useful cause/frame — getMessage() alone is often null. */
     private static String describe(Throwable t) {
@@ -866,26 +1127,5 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         StackTraceElement[] st = t.getStackTrace();
         if (st != null && st.length > 0) sb.append("  @ ").append(st[0]);
         return sb.toString();
-    }
-
-    /** Approves via Steam Mobile push when possible; otherwise asks the UI for a Steam Guard code. */
-    private class PushAuthenticator implements IAuthenticator {
-        @Override
-        public CompletableFuture<Boolean> acceptDeviceConfirmation() {
-            Log.i(TAG, "acceptDeviceConfirmation -> true (Steam Mobile approval push)");
-            return CompletableFuture.completedFuture(Boolean.TRUE);
-        }
-        @Override
-        public CompletableFuture<String> getDeviceCode(boolean previousCodeWasIncorrect) {
-            return listener != null
-                    ? listener.requestSteamGuardCode(previousCodeWasIncorrect, null)
-                    : CompletableFuture.completedFuture("");
-        }
-        @Override
-        public CompletableFuture<String> getEmailCode(String email, boolean previousCodeWasIncorrect) {
-            return listener != null
-                    ? listener.requestSteamGuardCode(previousCodeWasIncorrect, email)
-                    : CompletableFuture.completedFuture("");
-        }
     }
 }

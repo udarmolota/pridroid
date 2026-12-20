@@ -17,8 +17,9 @@
     <string name="no_instances">No instances installed</string>
     <!-- Getting-started card on the launcher screen, shown while no instance exists yet. -->
     <string name="launcher_empty_title">Getting started</string>
-    <string name="launcher_empty_guide">PriDroid runs the Linux build of Prison Architect — the game itself is not included. It’s sold in stores such as GOG. If your copy is there, sign in to download it right here; otherwise put the Linux installer or archive on your device and pick it in “Add game instance”. The quick start guide covers both.</string>
+    <string name="launcher_empty_guide">PriDroid runs the Linux build of Prison Architect — the game itself is not included. If you own it on Steam or GOG, sign in to download it right here (Steam is the Game tab, GOG is in the side menu); otherwise put the Linux installer or archive on your device and pick it in “Add game instance”. The quick start guide covers every way.</string>
     <string name="launcher_empty_gog">Download from GOG</string>
+    <string name="launcher_empty_steam">Download from Steam</string>
     <string name="launcher_empty_quick_start">Quick start guide</string>
     <string name="choose_instance_prompt">— Choose an instance —</string>
     <string name="choose_instance_first">Choose an instance to install into</string>
@@ -165,7 +166,6 @@ In the cloud: %2$s
     <string name="custom_driver_removed">Custom driver removed</string>
     <string name="nav_new_instance">Add game instance</string>
     <string name="nav_download_game">Steam Downloads</string>
-    <string name="nav_download_mods">Workshop mods</string>
     <string name="nav_install_content">Install mod / DLC (ZIP)</string>
     <string name="nav_custom_driver">Custom Vulkan driver</string>
     <string name="install_content_note">Pick a .zip (mod or GOG DLC) from your phone, choose the instance and type, then Install.</string>
@@ -179,7 +179,6 @@ In the cloud: %2$s
 
     <!-- Download screen -->
     <string name="download_game_title">Download RimWorld from Steam</string>
-    <string name="download_mods_title">Prison Architect Workshop mods</string>
     <string name="download_version_note">Downloads the Linux build straight into a new instance — no Termux, no PC.</string>
     <string name="download_instance_hint">Instance name (e.g. RimWorld 1.5)</string>
     <string name="download_version_label">Game version</string>
@@ -334,7 +333,6 @@ In the cloud: %2$s
     <!-- Bottom bar, Import / export and Projects screens (2026-11, as in ValDroid, Zomdroid and RimDroid) -->
     <string name="bottom_nav_home">Home</string>
     <string name="bottom_nav_game">Game</string>
-    <string name="bottom_nav_mods">Mods</string>
     <string name="bottom_nav_transfer">Import</string>
     <string name="bottom_nav_projects">Projects</string>
     <string name="projects_title">Other projects</string>
@@ -365,4 +363,65 @@ In the cloud: %2$s
          the release notes. Keep each string on one line: a line break inside it becomes a space. -->
     <string name="release_notes_title">What\'s new in v%1$s</string>
     <string name="release_notes_body">– Performance overlay\nSettings → Frame rate → In-game display: Off, Only FPS, or Full info.\n\n– Icons on the on-screen buttons\nClicks, speeds 1–3, rotate, pause, menu, keyboard and show/hide controls now have pictures instead of letters. Layouts you already saved get them too; buttons you renamed keep your text.\n\n– One screen for import and export\n\n– Report a bug is now its own screen\n\n– Updated NG-GL4ES renderer, with fixes and speedups from Zomdroid</string>
+    <!-- Steam screen (bottom bar → Game): sign-in, the game download, owned DLC -->
+    <string name="steam_title">Steam</string>
+    <string name="steam_login_note">Sign in to Steam to download the game and unlock the DLC you own. Approve the sign-in in the Steam Mobile app (Steam Guard must be on). With “Remember”, only an encrypted sign-in token is kept on this phone, never your password.</string>
+    <string name="steam_account_header">Steam account</string>
+    <string name="steam_state_signed_out">Not signed in. “Download game” signs in by itself.</string>
+    <string name="steam_state_saved">Signed in and remembered on this phone. Tap the account name to forget it.</string>
+    <string name="steam_sign_in">Sign in</string>
+    <string name="steam_refresh_dlc">Check owned DLC again</string>
+    <string name="steam_download_header">Download Prison Architect</string>
+    <string name="steam_download_note">Downloads the Steam version of Prison Architect for Linux, about 525 MB, saves it as a zip in Download/PriDroid and installs it as a new instance. If the download stops, tap “Download game” again: it continues where it stopped, as long as its files were not deleted.</string>
+    <string name="steam_instance_hint">Instance name</string>
+    <string name="steam_download_start">Download game</string>
+    <string name="steam_instance_invalid">The name cannot contain “/”</string>
+    <string name="steam_instance_exists">An instance with this name already exists — pick another name</string>
+    <string name="steam_dlc_header">Owned DLC</string>
+    <string name="steam_dlc_never">Not checked yet — sign in to read it from your account. The game gets this list at launch.</string>
+    <string name="steam_dlc_checked">Read from your Steam account %1$s. The game gets this list at launch.</string>
+    <string name="steam_guard_title">Enter Steam Guard code</string>
+    <string name="steam_guard_wrong">Code incorrect — try again</string>
+    <string name="steam_guard_hint">Steam Guard code</string>
+    <string name="steam_guard_email_hint">Code emailed to %1$s</string>
+    <string name="download_resume_note">Continues the stopped download (build %1$s)</string>
+    <string name="steam_storage_title">Storage access needed</string>
+    <string name="steam_storage_game">The game is saved as a zip into the public Download/PriDroid folder, and the instance is installed from it. Please grant “All files access” to PriDroid, then tap “Download game” again.</string>
+    <string name="steam_storage_grant">Grant</string>
+
+    <!-- Saved Steam sign-in (ported from ValDroid) -->
+    <string name="steam_session_remember">Remember Steam sign-in</string>
+    <string name="steam_session_account_label">Saved Steam account:</string>
+    <string name="steam_session_account_info">The Steam sign-in for %1$s is kept on this phone, encrypted, for the game download and the owned-DLC check. The password is never saved.</string>
+    <string name="steam_session_forget">Forget Steam sign-in</string>
+    <string name="steam_session_saved">Steam sign-in saved on this device.</string>
+    <string name="steam_session_save_failed">Signed in, but the session was not saved.</string>
+    <string name="steam_session_forget_failed">Could not remove the saved Steam sign-in. Try again.</string>
+    <string name="steam_session_sign_in_again">The saved Steam sign-in is no longer available. Sign in again and confirm with Steam Guard.</string>
+
+    <!-- Steam screen tabs and the Steam Workshop browser -->
+    <string name="workshop_menu">Steam Workshop</string>
+    <string name="bottom_nav_workshop">Steam Workshop</string>
+    <string name="workshop_open_a_mod">Tap ↓ on a mod to add it to the queue.</string>
+    <string name="workshop_add_to_queue">Add to queue</string>
+    <string name="workshop_remove_from_queue">Remove</string>
+    <string name="workshop_item_id">Workshop item %1$d</string>
+    <string name="workshop_download_queue">Download</string>
+    <string name="workshop_download_n">Download (%1$d)</string>
+    <string name="workshop_download_busy">A Steam download is already running. Wait for it to finish.</string>
+    <string name="workshop_download_title">Download %1$d item(s)?</string>
+    <string name="workshop_download_message">%1$s\n\nThey are downloaded one after another on the Steam screen’s Mods tab, no Steam login needed. Each mod is saved as a .zip in Download/PriDroid; install them with “Install mod / DLC (ZIP)”.</string>
+    <string name="workshop_download_many">⚠ That is %1$d mods. They download one at a time, so this can take a long while, and each one takes about twice its size on storage (a ZIP copy in Download plus the installed mod).</string>
+    <string name="workshop_download_go">Download</string>
+    <string name="workshop_clear_queue">Clear queue</string>
+    <string name="workshop_text_smaller">Smaller text</string>
+    <string name="workshop_text_larger">Larger text</string>
+    <string name="workshop_offline">No connection to Steam. The Workshop works only online.</string>
+    <string name="workshop_retry">Try again</string>
+    <string name="steam_sign_in_only">Sign in only</string>
+    <string name="steam_dlc_explain">Steam DLC are not downloaded: their content is already in the game files, and Steam only unlocks the ones your account owns. Switch a DLC off to play this instance without it. Changes apply the next time the game starts.</string>
+    <string name="steam_dlc_instance_label">Steam instance</string>
+    <string name="steam_dlc_not_owned">%1$s — not owned</string>
+    <string name="steam_dlc_no_instance">There is no Steam instance yet. DLC belong to the Steam build of the game: download it on the Game tab first.</string>
+    <string name="steam_dlc_go_game">Go to Game</string>
 </resources>

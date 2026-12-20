@@ -69,8 +69,8 @@ public class GameLauncher {
             java.util.regex.Matcher m = java.util.regex.Pattern.compile("<li>([^<]+)</li>").matcher(s.substring(a, b));
             StringBuilder sb = new StringBuilder();
             int i = 1;
-            while (m.find()) sb.append("\n                  ").append(i++).append(". ").append(m.group(1).trim());
-            return sb.length() == 0 ? "(none active)" : sb.toString();
+            for (java.io.File d : dirs) sb.append("\n                  ").append(i++).append(". ").append(d.getName());
+            return sb.toString();
         } catch (Exception e) { return "(read failed: " + e.getMessage() + ")"; }
     }
 
@@ -281,6 +281,24 @@ public class GameLauncher {
      */
     private static void applySteamStub(GameInstance gameInstance) throws ErrnoException {
         String stub = gameInstance.getSteamStubPath();
+    /**
+     * Steam build: tell the libsteam_api stand-in which DLC the account owns (PRIDROID_STEAM_DLC,
+     * comma-separated app ids; read from the licences at the last Steam sign-in, SteamOwnedDlc).
+     * The game asks BIsDlcInstalled for each DLC and the stand-in says yes only for these. Cleared
+     * for every other build. Called once, BEFORE the instance's own env vars are applied, so a
+     * PRIDROID_STEAM_DLC typed in the instance settings still overrides it.
+     */
+    private static void applySteamDlc(GameInstance gameInstance) throws ErrnoException {
+        if (gameInstance.getSteamStubPath() == null) {
+            Os.unsetenv("PRIDROID_STEAM_DLC");
+            return;
+        }
+        android.content.Context ctx = PriDroidApplication.APP;
+        String dlc = ctx != null ? SteamOwnedDlc.envValue(ctx, gameInstance.settings().getDisabledDlc()) : "";
+        Os.setenv("PRIDROID_STEAM_DLC", dlc, true);
+        postLog("Steam build: owned DLC " + (dlc.isEmpty() ? "(none known — sign in on the Steam tab)" : dlc));
+    }
+
         if (stub != null) {
             Os.setenv("BOX64_LD_PRELOAD", stub, true);
             postLog("Steam build: libsteam_api stand-in preloaded");
@@ -444,6 +462,9 @@ public class GameLauncher {
         
         // Unity writes Player.log here
         Os.setenv("HOME", gameInstance.getGamePath(), true);
+        // Only here, not at the second applySteamStub below: that one runs after the instance's own
+        // env vars, and a PRIDROID_STEAM_DLC typed there must win.
+        applySteamDlc(gameInstance);
         Os.setenv("XDG_CONFIG_HOME", gameInstance.getGamePath(), true);
         // (CJK text is handled by the standalone "PriDroid CJK Font" mod — a runtime font swap that keeps
         // resources.assets untouched — not by the launcher. The old /usr/share/fonts OS-font redirect was

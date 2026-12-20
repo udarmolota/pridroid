@@ -113,16 +113,39 @@ public class InstallerService extends Service {
     private void installInstance(String zipPath, String instanceName, String[] extraInstallers)
             throws Exception {
         if (zipPath == null)      throw new Exception("No zip path");
-        if (instanceName == null || instanceName.isEmpty()) throw new Exception("No instance name");
+        Result r = installFromZip(this, new File(zipPath), instanceName, extraInstallers,
+                this::broadcastProgress);
+        if (r.success) broadcastProgress("Instance installed.");
+        broadcastDone(r.success, r.message);
+    }
 
-        File zipFile = new File(zipPath);
-        if (!zipFile.exists()) throw new Exception("Zip not found: " + zipPath);
+    /** Outcome of {@link #installFromZip}: a hard failure throws instead. */
+    public static final class Result {
+        public final boolean success;
+        public final String message;
+        Result(boolean success, String message) { this.success = success; this.message = message; }
+    }
+
+    /**
+     * Install a new instance from a game archive: THE zip install, shared by the service (a zip the
+     * player picked) and the Steam download (the zip it just saved in /Download/PriDroid, run on its
+     * own worker so its log, keep-alive and driver advice stay in one place). Blocking; call it on a
+     * background thread. Throws when nothing usable was installed; returns success=false when the
+     * instance is in place but incomplete.
+     */
+    public static Result installFromZip(Context ctx, File zipFile, String instanceName,
+                                        String[] extraInstallers, DatRepacker.Progress progress)
+            throws Exception {
+        if (instanceName == null || instanceName.isEmpty()) throw new Exception("No instance name");
+        if (zipFile == null || !zipFile.exists()) throw new Exception("Zip not found: " + zipFile);
+        AppStorage storage = AppStorage.requireSingleton();
 
         // Make sure the shared deps bundle is present AND at the current revision before setting up the
         // instance (which stamps deps-installed at the end). This guarantees e.g. the x86_64 X11 client
         // libs are laid down for a fresh install even if the user jumps straight to "Add Instance", and
         // re-extracts for updaters whose on-disk deps predate a bundle bump. Idempotent + quick (~24 MB).
-        if (!prefs.areDependenciesInstalled()) ensureDepsExtracted();
+        if (!LauncherPreferences.requireSingleton().areDependenciesInstalled())
+            ensureDepsExtracted(ctx, progress);
 
         File instanceDir = storage.getInstanceDir(instanceName);
         // NEVER overwrite an existing instance — that silently wiped the user's data when a new
@@ -141,43 +164,25 @@ public class InstallerService extends Service {
         //  (2) our normal RimWorld .zip: RimWorldLinux somewhere inside → extract + re-root.
         boolean gog = GogInstallerExtractor.looksLikeGogBundle(zipFile);
         if (gog) {
-            broadcastProgress("Extracting GOG installer(s)...");
+            progress.report("Extracting GOG installer(s)...");
             GogInstallerExtractor.extract(zipFile, instanceDir,
-                    new File(storage.getCachePath()), this::broadcastProgress);
+                    new File(storage.getCachePath()), progress::report);
         } else {
             // Validate the archive BEFORE creating any folders (Zomdroid-style): it must contain the
             // RimWorldLinux binary somewhere. Otherwise we'd extract a non-RimWorld archive and leave
             // an orphaned instance folder that the launcher silently hides (fails isInstalled()).
-            broadcastProgress("Checking archive...");
+            progress.report("Checking archive...");
             if (!zipContainsEntry(zipFile, C.files.GAME_BIN)) {
                 throw new Exception(C.files.GAME_BIN + " not found in the archive — this doesn't look "
                         + "like a Prison Architect Linux build (nor a GOG installer). Nothing was installed.");
             }
             instanceDir.mkdirs();
-            broadcastProgress("Extracting instance...");
+            progress.report("Extracting instance...");
             extractZip(zipFile, instanceDir);
         }
 
-        // Re-root: the game files may sit inside a wrapper folder (e.g. "game/RimWorldLinux") at any
-        // depth. Find RimWorldLinux and lift its folder's contents to the instance top, dropping the
-        // wrappers, so isInstalled() (which checks the root) passes. If it's somehow missing after
-        // extraction, delete the whole instance dir — never leave an orphaned, hidden instance.
-        // (GOG extraction already lands RimWorldLinux at the root, so this is a no-op there.)
-        File bin = new File(instanceDir, C.files.GAME_BIN);
-        if (!bin.exists()) {
-            File found = findFile(instanceDir, C.files.GAME_BIN);
-            if (found == null) {
-                deleteDir(instanceDir);
-                throw new Exception(C.files.GAME_BIN + " not found after extraction — nothing was installed.");
-            }
-            File gameRoot = found.getParentFile();
-            if (gameRoot != null && !gameRoot.equals(instanceDir)) {
-                broadcastProgress("Flattening directory structure...");
-                reRoot(gameRoot, instanceDir);
-            }
-            bin = new File(instanceDir, C.files.GAME_BIN);
-        }
-        bin.setExecutable(true);
+        // Re-root (wrapper folders) and the exec bit, see placeGameAtRoot.
+        placeGameAtRoot(instanceDir, progress);
 
         // Expansion installers handed over with the game (the GOG downloader sends every DLC already
         // on the phone). Their payload is game-relative, so they go into the instance root now that
@@ -189,9 +194,9 @@ public class InstallerService extends Service {
                 java.io.File dlc = new java.io.File(path);
                 try {
                     if (!dlc.isFile()) throw new java.io.IOException("file not found");
-                    broadcastProgress("Adding " + dlc.getName() + "...");
+                    progress.report("Adding " + dlc.getName() + "...");
                     GogInstallerExtractor.extract(dlc, instanceDir,
-                            new java.io.File(storage.getCachePath()), this::broadcastProgress);
+                            new java.io.File(storage.getCachePath()), progress::report);
                 } catch (Exception e) {
                     deleteDir(instanceDir);
                     throw new Exception("Could not add " + dlc.getName() + ": " + e.getMessage()
@@ -200,43 +205,78 @@ public class InstallerService extends Service {
             }
         }
 
-        // One-time load-time optimization: the GOG .dat archives are solid RARs that the game
+        // The rest of the setup every install source shares (fast-loading .dat repack, launch markers,
+        // game-fix assets, last-instance pref), then the completeness gate.
+        java.util.List<String> missing = finishInstance(ctx, instanceDir, instanceName, progress);
+        // Completeness gate: an archive can contain the game binary yet miss the base content, and the
+        // game then dies at startup long after a bare "Installed" would have told the user everything is
+        // fine. Warn HERE with the exact missing files so they know it's their game copy, not the app.
+        // The instance is left in place (they may want to add the files) but we do NOT claim success.
+        // See GameInstance.missingCoreFiles().
+        if (!missing.isEmpty()) {
+            return new Result(false, "Instance '" + instanceName + "' is INCOMPLETE — this copy of the game "
+                    + "is missing: " + String.join(", ", missing) + ". Prison Architect can't start "
+                    + "without them. Use a complete copy — the in-app GOG or Steam download gives a "
+                    + "clean one.");
+        }
+        return new Result(true, "Instance '" + instanceName + "' installed — ready to launch");
+    }
+
+    // =========================================================================
+    // SHARED FINISHING STEPS (every install source ends in installFromZip)
+    // =========================================================================
+
+    /**
+     * Lift the game to the instance root and make the binary executable. The game files may sit
+     * inside a wrapper folder (e.g. "game/PrisonArchitect.x86_64") at any depth: find the binary and
+     * move its folder's contents to the instance top, dropping the wrappers, so isInstalled() (which
+     * checks the root) passes. If the binary is missing altogether, the whole instance directory is
+     * deleted - never leave an orphaned, hidden instance - and this throws.
+     */
+    public static void placeGameAtRoot(File instanceDir, DatRepacker.Progress progress) throws Exception {
+        File bin = new File(instanceDir, C.files.GAME_BIN);
+        if (!bin.exists()) {
+            File found = findFile(instanceDir, C.files.GAME_BIN);
+            if (found == null) {
+                deleteDir(instanceDir);
+                throw new Exception(C.files.GAME_BIN + " not found after extraction — nothing was installed.");
+            }
+            File gameRoot = found.getParentFile();
+            if (gameRoot != null && !gameRoot.equals(instanceDir)) {
+                progress.report("Flattening directory structure...");
+                reRoot(gameRoot, instanceDir);
+            }
+            bin = new File(instanceDir, C.files.GAME_BIN);
+        }
+        bin.setExecutable(true);
+    }
+
+    /**
+     * Everything an instance needs once its game files are at the root, whatever brought them there
+     * (ZIP, GOG installer, Steam download), so every source launches the same way. Returns the
+     * required files still missing (empty = complete); the caller decides how to report that.
+     */
+    public static java.util.List<String> finishInstance(Context ctx, File instanceDir, String instanceName,
+                                                        DatRepacker.Progress progress) throws Exception {
+        // One-time load-time optimization: the .dat archives are solid RARs that the game
         // unpacks with its embedded unrar on EVERY launch (~46 s under box64 on a Snapdragon
         // 8 Elite). Converting them to stored zips here makes that phase near-instant; see
         // DatRepacker for the full story. Non-fatal on failure.
-        DatRepacker.repackAll(instanceDir, this::broadcastProgress);
+        DatRepacker.repackAll(instanceDir, progress);
 
-        // Game-fix reference assets must exist before configure (steam-lib normalization reads
-        // them from files/gamefix). Idempotent; normally a no-op after first app start.
-        RimWorldInstanceSetup.ensureGameFixAssets(getApplicationContext());
-        if (RimWorldInstanceSetup.configureDetected(instanceDir))
-            broadcastProgress("Configured RimWorld 1.6 renderer and texture compression.");
+        // Game-fix reference assets (the Steam build's libsteam_api stand-in) must exist before the
+        // first launch. Idempotent; normally a no-op after first app start.
+        RimWorldInstanceSetup.ensureGameFixAssets(ctx.getApplicationContext());
+        RimWorldInstanceSetup.configureDetected(instanceDir);
 
         // Install-time save fix (Assembly-CSharp bspatch) DISABLED 2026-07-14: the save-bug root
         // (box64's broken Android qsort mis-building Mono IMT tables) is fixed at the root in
         // box64/wrappedlibc.c, so the IL bypass is redundant. Code + assets kept for rollback.
-        // broadcastProgress("Applying save fix...");
 
+        LauncherPreferences prefs = LauncherPreferences.requireSingleton();
         prefs.setLastInstanceName(instanceName);
         prefs.setDependenciesInstalled(true);
-
-        // Completeness gate: a repack/tarball can contain RimWorldLinux yet be missing the base game
-        // content (Data/Core), and RimWorld then dies at startup in ModLister — long after a bare
-        // "Installed" would have told the user everything is fine. Warn HERE with the exact missing
-        // files so they know it's their game copy, not the app. The instance is left in place (they may
-        // want to add the files) but we do NOT claim success. See GameInstance.missingCoreFiles().
-        java.util.List<String> missing =
-                new com.pridroid.game.GameInstance(instanceName).missingCoreFiles();
-        if (!missing.isEmpty()) {
-            broadcastDone(false, "Instance '" + instanceName + "' is INCOMPLETE — this copy of the game "
-                    + "is missing: " + String.join(", ", missing) + ". RimWorld can't start without the "
-                    + "base game content (Data/Core). Use a complete copy — the in-app Download gives a "
-                    + "clean one.");
-            return;
-        }
-
-        broadcastProgress("Instance installed.");
-        broadcastDone(true, "Instance '" + instanceName + "' installed — ready to launch");
+        return new com.pridroid.game.GameInstance(instanceName).missingCoreFiles();
     }
 
     // =========================================================================
@@ -245,7 +285,7 @@ public class InstallerService extends Service {
 
     /** TASK_INSTALL_DEPS entry point: extract the bundle, then signal completion to the UI. */
     private void installDepsFromAssets() throws Exception {
-        ensureDepsExtracted();
+        ensureDepsExtracted(this, this::broadcastProgress);
         broadcastDone(true, "Renderer libraries installed");
     }
 
@@ -253,22 +293,24 @@ public class InstallerService extends Service {
      * Extract assets/bundles/libs.tar.xz into the deps dir (renderer libs, x86_64 game + X11 client libs,
      * Vulkan drivers, fmod, …) and stamp the current bundle revision. Overwrites in place, so it also
      * refreshes an older on-disk bundle after a BUNDLE_VERSION bump. No broadcastDone — safe to call as a
-     * sub-step of another install task.
+     * sub-step of another install task. Static and serialized: the Steam download runs it from its own
+     * thread, and it must not interleave with the service's TASK_INSTALL_DEPS.
      */
-    private void ensureDepsExtracted() throws Exception {
-        broadcastProgress("Installing renderer libraries from assets...");
+    public static synchronized void ensureDepsExtracted(Context ctx, DatRepacker.Progress progress) throws Exception {
+        progress.report("Installing renderer libraries from assets...");
+        AppStorage storage = AppStorage.requireSingleton();
         File depsDir = new File(storage.getHomePath(), C.deps.ROOT);
         depsDir.mkdirs();
-        try (InputStream in = getAssets().open(C.assets.BUNDLES_LIBS)) {
+        try (InputStream in = ctx.getAssets().open(C.assets.BUNDLES_LIBS)) {
             File tarFile = new File(storage.getCachePath(), "libs.tar.xz");
             copyStream(in, tarFile);
             extractTarXz(tarFile, depsDir);
             tarFile.delete();
         }
-        prefs.setDependenciesInstalled(true);
+        LauncherPreferences.requireSingleton().setDependenciesInstalled(true);
     }
 
-    private void extractTarXz(File tarXz, File destDir) throws Exception {
+    private static void extractTarXz(File tarXz, File destDir) throws Exception {
         destDir.mkdirs();
         try (InputStream fin = new FileInputStream(tarXz);
              XZCompressorInputStream xzIn = new XZCompressorInputStream(new BufferedInputStream(fin));
@@ -300,7 +342,7 @@ public class InstallerService extends Service {
     // HELPERS
     // =========================================================================
 
-    private void extractZip(File zipFile, File destDir) throws IOException {
+    private static void extractZip(File zipFile, File destDir) throws IOException {
         destDir.mkdirs();
         try (ZipInputStream zis = new ZipInputStream(new FileInputStream(zipFile))) {
             ZipEntry entry;
@@ -323,7 +365,7 @@ public class InstallerService extends Service {
 
     /** True if the archive contains an entry whose file name (last path segment) equals {@code fileName}.
      *  Uses ZipFile (reads the central directory directly) so it's instant even for a ~200MB game zip. */
-    private boolean zipContainsEntry(File zipFile, String fileName) throws IOException {
+    private static boolean zipContainsEntry(File zipFile, String fileName) throws IOException {
         try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(zipFile)) {
             java.util.Enumeration<? extends ZipEntry> en = zf.entries();
             while (en.hasMoreElements()) {
@@ -341,7 +383,7 @@ public class InstallerService extends Service {
      * folders between them. {@code gameRoot} must be a descendant of {@code instanceDir}. This lifts a
      * nested game ("instance/game/RimWorldLinux*") to the instance root so isInstalled() passes.
      */
-    private void reRoot(File gameRoot, File instanceDir) throws IOException {
+    private static void reRoot(File gameRoot, File instanceDir) throws IOException {
         File[] kids = gameRoot.listFiles();
         if (kids != null) {
             for (File k : kids) {
@@ -361,7 +403,7 @@ public class InstallerService extends Service {
         }
     }
 
-    private File findFile(File dir, String name) {
+    private static File findFile(File dir, String name) {
         if (!dir.isDirectory()) return null;
         File[] files = dir.listFiles();
         if (files == null) return null;
@@ -375,7 +417,7 @@ public class InstallerService extends Service {
         return null;
     }
 
-    private void deleteDir(File dir) {
+    private static void deleteDir(File dir) {
         if (dir == null) return;
         File[] files = dir.listFiles();
         if (files != null) for (File f : files) {
@@ -385,7 +427,7 @@ public class InstallerService extends Service {
         dir.delete();
     }
 
-    private void copyStream(InputStream in, File dest) throws IOException {
+    private static void copyStream(InputStream in, File dest) throws IOException {
         dest.getParentFile().mkdirs();
         byte[] buf = new byte[65536];
         try (FileOutputStream out = new FileOutputStream(dest)) {

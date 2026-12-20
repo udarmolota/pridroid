@@ -115,8 +115,21 @@ public class GameInstance {
                 : new String[]{"-safemode"};
     }
 
+    /**
+     * Written by earlier PriDroid builds while a Steam download filled the instance directly. The
+     * Steam download now stages in files/steam_staging and installs from a zip, so nothing writes
+     * this any more; it is still honoured so a half-downloaded instance left by those builds stays
+     * hidden instead of showing a Launch button.
+     */
+    public static final String DOWNLOAD_MARKER = ".pridroid_downloading";
+
+    public File downloadMarker() { return new File(getGamePath(), DOWNLOAD_MARKER); }
+
+    /** A Steam download into this instance stopped before it finished (it can be resumed). */
+    public boolean isDownloadUnfinished() { return downloadMarker().isFile(); }
+
     public boolean isInstalled() {
-        return new File(getGamePath(), C.files.GAME_BIN).exists();
+        return new File(getGamePath(), C.files.GAME_BIN).exists() && !isDownloadUnfinished();
     }
 
     /**

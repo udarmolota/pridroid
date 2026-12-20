@@ -224,6 +224,25 @@ public class InstanceSettings {
         else p.edit().putString(pfx + "env_vars", v.trim()).apply();
     }
 
+    // --- Steam DLC switched off for this instance (app ids). Steam build only: GameLauncher passes the
+    // owned DLC minus these to the libsteam_api stand-in. Default: none off, so every owned DLC is on. ---
+    public java.util.Set<Integer> getDisabledDlc() {
+        java.util.Set<Integer> out = new java.util.HashSet<>();
+        for (String s : p.getString(pfx + "dlc_off", "").split(",")) {
+            try { out.add(Integer.parseInt(s.trim())); } catch (NumberFormatException ignored) { }
+        }
+        return out;
+    }
+
+    public void setDlcEnabled(int appId, boolean enabled) {
+        java.util.Set<Integer> off = getDisabledDlc();
+        if (enabled) off.remove(appId); else off.add(appId);
+        StringBuilder sb = new StringBuilder();
+        for (int id : off) { if (sb.length() > 0) sb.append(','); sb.append(id); }
+        if (sb.length() == 0) p.edit().remove(pfx + "dlc_off").apply();
+        else p.edit().putString(pfx + "dlc_off", sb.toString()).apply();
+    }
+
     // --- Render scale (per-instance; the device floor stays a global static) ---
     public int getRenderScalePercent() {
         int v = p.getInt(pfx + "render_scale_pct", global.getRenderScalePercent());
